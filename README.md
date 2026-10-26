@@ -1,4 +1,4 @@
-# Terranova · Gaming Explorer — C# backend + Angular frontend
+# Terranova Gaming Explorer
 
 Progetto full-stack con tre demo:
 
@@ -7,15 +7,33 @@ Progetto full-stack con tre demo:
 3. **Gioco casuale da RAWG** — il backend chiama l'API RAWG tenendo **nascosta la chiave**
 
 ```
-terranova/
-├─ backend/     ASP.NET Core 8 (Minimal API)
-└─ frontend/    Angular 18 (standalone) — progetto completo, basta npm install
+.
+├── backend         # ASP.NET Core 8 (Minimal API)
+│   ├── appsettings.json
+│   ├── backend.csproj
+│   ├── bin
+│   ├── obj
+│   ├── Program.cs
+│   └── Properties
+├── frontend         # Angular 18 (standalone)
+│   ├── angular.json
+│   ├── node_modules
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── proxy.conf.json
+│   ├── src
+│   ├── tsconfig.app.json
+│   └── tsconfig.json
+├── README.md
+└── screenshots
+    ├── Screenshot_20261027_001740.png
+    └── Screenshot_20261027_001941.png
 ```
 
 ## Prerequisiti
 - .NET SDK 8.0+  →  `dotnet --version`
 - Node.js 18+    →  `node --version`
-- Una chiave API RAWG (gratuita): https://rawg.io/apidocs
+- Una chiave API RAWG: https://rawg.io/apidocs
 
 ---
 
@@ -25,17 +43,16 @@ su un primo terminale
 ```bash
 cd backend
 dotnet user-secrets set "Rawg:ApiKey" "INSERISCILA_QUI"
-dotnet run
+dotnet run         # lo fa girare su http://localhost:5000
 ```
-
-Gira su http://localhost:5000. Lascia questo terminale aperto.
+poi Lascia questo terminale aperto.
 
 ### puoi provare manualmente gli endpoint con:
 
 ```bash
-curl http://localhost:5000/api/hello          # {"message":"Hello World"}
-curl http://localhost:5000/api/sum            # {"a":2,"b":2,"result":4}
-curl http://localhost:5000/api/games/random   # {"id":...,"name":"...","backgroundImage":"https://media.rawg.io/..."}
+curl http://localhost:5000/api/hello
+curl http://localhost:5000/api/sum
+curl http://localhost:5000/api/games/random
 ```
 
 ![Somma server-authoritative](screenshots/Screenshot_20261027_001941.png)
@@ -48,7 +65,6 @@ cd frontend
 npm install        # una volta sola, scarica le dipendenze
 npm start          # = ng serve, con proxy già configurato
 ```
-Apri http://localhost:4200 e clicca i pulsanti.
 
 Il proxy (`proxy.conf.json`) è già agganciato in `angular.json`, quindi le chiamate a `/api`
 vengono inoltrate automaticamente al backend su :5000. Nel frontend scrivi sempre e solo
@@ -81,9 +97,3 @@ ne vede traccia. Questo è il senso di "server-authoritative".
 | POST   | /api/sum              | riceve { a, b }, ma somma il server          |
 | GET    | /api/games/random     | un gioco a caso da RAWG (nome + immagine)    |
 
-## Problemi comuni
-- **`SSL_ERROR_RX_RECORD_TOO_LONG`** aprendo :5000 nel browser → stai usando `https`. Il
-  server è in `http`: scrivi `http://localhost:5000/...`.
-- **500 su /api/...** dal frontend → il backend non è acceso. Riavvia `dotnet run`.
-- **"Chiave RAWG mancante"** → manca il passo 1a; dopo averla impostata, riavvia `dotnet run`.
-- Servono **due processi vivi insieme**: `dotnet run` (:5000) e `npm start` (:4200).
