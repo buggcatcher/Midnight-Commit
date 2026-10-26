@@ -1,0 +1,14 @@
+# .NET
+bin/
+obj/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+out-tsc/
+
+# OS / editor
+.DS_Store
+.vs/
+.vscode/
