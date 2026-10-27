@@ -97,3 +97,5 @@ ne vede traccia. Questo è il senso di "server-authoritative".
 | POST   | /api/sum              | riceve { a, b }, ma somma il server          |
 | GET    | /api/games/random     | un gioco a caso da RAWG (nome + immagine)    |
 
+[![RTFM](https://media.tenor.com/FzMB4ZFQsswAAAAM/rtfm-book.gif)](https://api.rawg.io/docs/)
+
