@@ -10,4 +10,4 @@ vista curva 3d scorrevole 6 anzichè 12
 
 i'm feeling lucky button
 
-[![RTFM](https://gifdb.com/images/thumbnail/a-man-with-a-beard-and-glasses-is-holding-a-large-book-in-front-of-his-face-72hfaiyfaxpb42hz.gif)](/terranova/Midnight-Commit/docs/README.html)
+[![RTFM](https://gifdb.com/images/thumbnail/a-man-with-a-beard-and-glasses-is-holding-a-large-book-in-front-of-his-face-72hfaiyfaxpb42hz.gif)](/Midnight-Commit/docs/README.html)
