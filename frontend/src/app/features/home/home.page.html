@@ -1,0 +1,60 @@
+<div class="container page">
+  @if (featured(); as game) {
+    <section class="hero" aria-label="Gioco in evidenza">
+      @if (game.coverUrl) {
+        <div class="hero__backdrop" [style.background-image]="'url(' + game.coverUrl + ')'"></div>
+      }
+      <div class="hero__content">
+        @if (game.coverUrl) {
+          <img class="hero__cover" [src]="game.coverUrl" [alt]="'Copertina di ' + game.name" />
+        }
+        <div class="hero__text">
+          <p class="hero__eyebrow">In evidenza · il più popolare ora</p>
+          <h1 class="hero__title">{{ game.name }}</h1>
+          <ul class="chip-list">
+            @for (genre of game.genres.slice(0, 4); track genre) {
+              <li class="chip">{{ genre }}</li>
+            }
+          </ul>
+          <div class="hero__actions">
+            <a class="btn btn--primary" [routerLink]="['/games', game.id]">Scopri di più</a>
+            <app-rating-badge [value]="game.rating" />
+          </div>
+        </div>
+      </div>
+    </section>
+  } @else if (popular.isLoading()) {
+    <div class="hero skeleton" aria-busy="true"></div>
+  }
+
+  <app-game-shelf
+    title="Popolari ora"
+    [games]="popularRest()"
+    [loading]="popular.isLoading()"
+    [error]="errorOf(popular)"
+    [moreLink]="{ path: '/games', query: { sort: 'popular' } }"
+  />
+
+  <app-game-shelf
+    title="In arrivo"
+    [games]="valueOr(upcoming, [])"
+    [loading]="upcoming.isLoading()"
+    [error]="errorOf(upcoming)"
+  />
+
+  <app-game-shelf
+    title="Nuove uscite"
+    [games]="valueOr(newReleases, [])"
+    [loading]="newReleases.isLoading()"
+    [error]="errorOf(newReleases)"
+    [moreLink]="{ path: '/games', query: { sort: 'newest' } }"
+  />
+
+  <app-game-shelf
+    title="I più votati di sempre"
+    [games]="valueOr(topRated, [])"
+    [loading]="topRated.isLoading()"
+    [error]="errorOf(topRated)"
+    [moreLink]="{ path: '/games', query: { sort: 'rating' } }"
+  />
+</div>

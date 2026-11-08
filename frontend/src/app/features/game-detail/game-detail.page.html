@@ -1,0 +1,182 @@
+@if (gameId() === undefined) {
+  <div class="container page">
+    <p class="state state--error">Identificativo del gioco non valido.</p>
+  </div>
+} @else if (errorOf(game); as message) {
+  <div class="container page">
+    <p class="state state--error" role="alert">{{ message }}</p>
+    <p><a routerLink="/games">← Torna al catalogo</a></p>
+  </div>
+} @else if (game.hasValue()) {
+  @let g = game.value();
+
+  <section class="hero">
+    @if (g.backgroundUrl) {
+      <img class="hero__bg" [src]="g.backgroundUrl" alt="" />
+    }
+    <div class="container hero__content">
+      @if (g.coverUrl) {
+        <img class="hero__cover" [src]="g.coverUrl" [alt]="'Copertina di ' + g.name" />
+      }
+      <div>
+        <h1 class="hero__title">{{ g.name }}</h1>
+        <p class="hero__meta">
+          @if (g.releaseDate) {
+            {{ g.releaseDate | date: 'longDate' }}
+          } @else {
+            Data di uscita non annunciata
+          }
+          @if (g.developers.length) {
+            · {{ g.developers.join(', ') }}
+          }
+        </p>
+        <ul class="chip-list">
+          @for (genre of g.genres; track genre) {
+            <li class="chip">{{ genre }}</li>
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="container layout">
+    <div class="main">
+      @if (trailerUrl(); as url) {
+        <section class="section" aria-labelledby="trailer-title">
+          <h2 class="section__title" id="trailer-title">Trailer</h2>
+          <div class="video">
+            <iframe
+              [src]="url"
+              title="Trailer di {{ g.name }}"
+              loading="lazy"
+              allow="accelerometer; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen
+            ></iframe>
+          </div>
+          @if (g.videos.length > 1) {
+            <div class="video-tabs" role="group" aria-label="Altri video">
+              @for (v of g.videos.slice(0, 6); track v.youTubeId; let i = $index) {
+                <button
+                  type="button"
+                  class="btn"
+                  [class.btn--primary]="(selectedVideo() ?? g.videos[0].youTubeId) === v.youTubeId"
+                  (click)="selectedVideo.set(v.youTubeId)"
+                >
+                  {{ v.name || 'Video ' + (i + 1) }}
+                </button>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <section class="section" aria-labelledby="about-title">
+        <h2 class="section__title" id="about-title">Informazioni sul gioco</h2>
+        <p class="prose">{{ g.summary || 'Nessuna descrizione disponibile.' }}</p>
+        @if (g.storyline) {
+          <h3>Trama</h3>
+          <p class="prose">{{ g.storyline }}</p>
+        }
+      </section>
+
+      @if (g.screenshots.length) {
+        <section class="section" aria-labelledby="shots-title">
+          <h2 class="section__title" id="shots-title">Screenshot</h2>
+          <ul class="shots" role="list">
+            @for (shot of g.screenshots; track shot.fullUrl; let i = $index) {
+              <li>
+                <button type="button" class="shot" (click)="openScreenshot(shot)">
+                  <img [src]="shot.thumbnailUrl" [alt]="'Screenshot ' + (i + 1) + ' di ' + g.name" loading="lazy" />
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+
+    <aside class="side" aria-label="Dettagli">
+      <dl class="facts">
+        <div>
+          <dt>Voto utenti + critica</dt>
+          <dd>
+            <app-rating-badge [value]="g.rating" />
+            @if (g.ratingCount) {
+              <small>{{ g.ratingCount }} voti</small>
+            } @else if (g.rating === null) {
+              <small>Non ancora valutato</small>
+            }
+          </dd>
+        </div>
+        @if (g.criticRating !== null) {
+          <div>
+            <dt>Critica</dt>
+            <dd><app-rating-badge [value]="g.criticRating" /></dd>
+          </div>
+        }
+        @if (g.publishers.length) {
+          <div>
+            <dt>Editore</dt>
+            <dd>{{ g.publishers.join(', ') }}</dd>
+          </div>
+        }
+        @if (g.platforms.length) {
+          <div>
+            <dt>Piattaforme</dt>
+            <dd>
+              <ul class="chip-list">
+                @for (p of g.platforms; track p) {
+                  <li class="chip">{{ p }}</li>
+                }
+              </ul>
+            </dd>
+          </div>
+        }
+        @if (g.gameModes.length) {
+          <div>
+            <dt>Modalità</dt>
+            <dd>{{ g.gameModes.join(', ') }}</dd>
+          </div>
+        }
+        @if (g.themes.length) {
+          <div>
+            <dt>Temi</dt>
+            <dd>{{ g.themes.join(', ') }}</dd>
+          </div>
+        }
+        @if (g.websites.length) {
+          <div>
+            <dt>Link</dt>
+            <dd>
+              <ul class="links">
+                @for (url of g.websites.slice(0, 8); track url) {
+                  <li><a [href]="url" target="_blank" rel="noopener noreferrer">{{ hostOf(url) }}</a></li>
+                }
+              </ul>
+            </dd>
+          </div>
+        }
+      </dl>
+      @if (g.igdbUrl) {
+        <a class="btn igdb" [href]="g.igdbUrl" target="_blank" rel="noopener">Vedi su IGDB ↗</a>
+      }
+    </aside>
+  </div>
+
+  @if (g.similarGames.length) {
+    <div class="container">
+      <app-game-shelf title="Giochi simili" [games]="g.similarGames.slice(0, 12)" />
+    </div>
+  }
+
+  <dialog #lightboxDialog class="lightbox" (close)="lightbox.set(null)" (click)="closeScreenshot()">
+    @if (lightbox(); as shot) {
+      <img [src]="shot.fullUrl" [alt]="'Screenshot di ' + g.name" />
+    }
+    <button type="button" class="btn lightbox__close" (click)="closeScreenshot()" aria-label="Chiudi">✕</button>
+  </dialog>
+} @else {
+  <div class="container page" aria-busy="true">
+    <div class="skeleton loading-hero"></div>
+  </div>
+}

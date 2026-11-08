@@ -1,0 +1,83 @@
+<div class="container page">
+  <header class="catalog__header">
+    <h1>{{ heading() }}</h1>
+    @if (results.hasValue() && results.value().totalCount !== null) {
+      <p class="catalog__count">{{ results.value().totalCount }} giochi trovati</p>
+    }
+  </header>
+
+  <form class="filters" (submit)="submitSearch($event)" aria-label="Filtri del catalogo">
+    <div class="filters__search">
+      <label class="visually-hidden" for="catalog-search">Cerca</label>
+      <input
+        id="catalog-search"
+        type="search"
+        placeholder="Cerca per titolo…"
+        maxlength="100"
+        [value]="searchDraft()"
+        (input)="searchDraft.set($any($event.target).value)"
+      />
+      <button type="submit" class="btn btn--primary">Cerca</button>
+    </div>
+
+    <label class="filters__field">
+      <span>Genere</span>
+      <select (change)="selectGenre($any($event.target).value)">
+        <option value="" [selected]="!query().genre">Tutti</option>
+        @for (g of valueOr(genres, []); track g.id) {
+          <option [value]="g.id" [selected]="g.id === query().genre">{{ g.name }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="filters__field">
+      <span>Piattaforma</span>
+      <select (change)="selectPlatform($any($event.target).value)">
+        <option value="" [selected]="!query().platform">Tutte</option>
+        @for (p of valueOr(platforms, []); track p.id) {
+          <option [value]="p.id" [selected]="p.id === query().platform">{{ p.name }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="filters__field">
+      <span>Ordina per</span>
+      <select
+        [disabled]="!!query().search"
+        [title]="query().search ? 'Con una ricerca i risultati sono ordinati per rilevanza' : ''"
+        (change)="selectSort($any($event.target).value)"
+      >
+        @for (s of sorts; track s.value) {
+          <option [value]="s.value" [selected]="s.value === query().sort">{{ s.label }}</option>
+        }
+      </select>
+    </label>
+
+    <button type="button" class="btn filters__reset" (click)="reset()">Azzera filtri</button>
+  </form>
+
+  @if (errorOf(results); as message) {
+    <p class="state state--error" role="alert">{{ message }}</p>
+  } @else if (results.isLoading()) {
+    <div class="game-grid" aria-busy="true">
+      @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track i) {
+        <div class="skeleton placeholder"></div>
+      }
+    </div>
+  } @else if (results.hasValue()) {
+    @if (results.value().items.length === 0) {
+      <p class="state">Nessun gioco corrisponde ai filtri selezionati.</p>
+    } @else {
+      <ul class="game-grid" role="list">
+        @for (game of results.value().items; track game.id) {
+          <li><app-game-card [game]="game" /></li>
+        }
+      </ul>
+      <app-pagination
+        [page]="results.value().page"
+        [totalPages]="results.value().totalPages ?? 1"
+        (pageChange)="goToPage($event)"
+      />
+    }
+  }
+</div>
