@@ -1,0 +1,4 @@
+# fun fact: tipicamente .NET defaulta i secrets in:
+#
+# Linux e macOS: ~/.microsoft/usersecrets/<UserSecretsId>/secrets.json
+# Windows: %APPDATA%\Microsoft\UserSecrets\secrets.json
