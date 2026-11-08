@@ -1,8 +1,8 @@
 ### yo
 
-sul sito che espone le api ci sono ancora dati che non abbiamo preso/utilizzato ![---> igdb](https://www.igdb.com/games/free-fire)
+sul ![sito](https://www.igdb.com/games/free-fire) che espone le api ci sono ancora dati che non abbiamo preso/utilizzato, info su docs/ENDPOINTS.md
 
-link per fontend component card tilt ![---> stackblitz](https://stackblitz.com/edit/angular-tilt?file=src%2Fapp%2Fapp.component.ts)
+![link](https://stackblitz.com/edit/angular-tilt?file=src%2Fapp%2Fapp.component.ts) per fontend component card tilt 
 
 user managment (auth/favorites/profile customization)
 
