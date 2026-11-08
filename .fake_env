@@ -1,4 +1,22 @@
-# fun fact: tipicamente .NET defaulta i secrets in:
-#
+# =============================================================================
+# - il doppio underscore "__" separa le sezioni: Igdb__ClientId = Igdb:ClientId
+# - una variabile già definita nell'ambiente (terminale, Docker, CI) ha la precedenza sul file
+# - un valore vuoto equivale a "non impostato"
+# =============================================================================
+
+# --- Obbligatori: credenziali dell'app su https://dev.twitch.tv/console/apps ---
+Igdb__ClientId=123456789qwerty
+Igdb__ClientSecret=123456789qwerty
+
+# --- Facoltativi -------------------------------------------------------------
+# Tipo di popolarità IGDB per la lista "Popolari ora" (1 = visite su IGDB)
+Igdb__PopularityTypeId=1
+
+# Origini ammesse dal CORS (in sviluppo il proxy di Angular non ne ha bisogno)
+Cors__AllowedOrigins__0=http://localhost:4321
+
+# --- fun fact -------------------------------------------------------------
+# tipicamente .NET defaulta i secrets in:
 # Linux e macOS: ~/.microsoft/usersecrets/<UserSecretsId>/secrets.json
 # Windows: %APPDATA%\Microsoft\UserSecrets\secrets.json
+
