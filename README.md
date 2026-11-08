@@ -10,4 +10,4 @@ vista curva 3d scorrevole 6 anzichè 12
 
 i'm feeling lucky button
 
-[![RTFM](https://c.tenor.com/c4pymJx5vB8AAAAC/tenor.gif)](docs/README.html)
+[![RTFM](https://c.tenor.com/c4pymJx5vB8AAAAC/tenor.gif)](https://infocorner.neocities.org/README)
