@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>MidnightCommit.Api</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Wrapper .NET dell'API IGDB v4: https://github.com/kamranayub/igdb-dotnet -->
+    <PackageReference Include="IGDB" Version="6.1.0" />
+
+    <!--
+      Dipendenze ESPLICITE: arriverebbero comunque tramite IGDB, ma il nostro codice
+      (Infrastructure/Igdb/IgdbGateway.cs) usa direttamente i loro tipi, quindi le dichiariamo.
+      Le versioni coincidono con quelle risolte da IGDB 6.1.0: aggiornarle insieme a IGDB.
+      - RestEase: client HTTP usato da IGDB.NET; usiamo Response<T> (header X-Count) e ApiException.
+      - Polly: policy di rate limiting di IGDB.NET; usiamo ExecutionRejectedException.
+    -->
+    <PackageReference Include="RestEase" Version="1.5.5" />
+    <PackageReference Include="Polly" Version="7.2.4" />
+
+    <!-- Documento OpenAPI generato a runtime (/openapi/v1.json) -->
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.0" />
+
+    <!--
+      Correzioni di sicurezza su dipendenze TRANSITIVE: senza queste righe NuGet sceglierebbe
+      la versione minima richiesta, che ha vulnerabilità note (errore NU1903).
+      - Newtonsoft.Json: RestEase 1.5.5 richiede >= 11.0.1; < 13.0.1 è vulnerabile (GHSA-5crp-9r3c-p9vr).
+      - Microsoft.OpenApi: Microsoft.AspNetCore.OpenApi 10.0.0 porta la 2.0.0; 2.x < 2.7.5 è
+        vulnerabile (GHSA-v5pm-xwqc-g5wc).
+    -->
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MidnightCommit.Api.Tests" />
+  </ItemGroup>
+
+</Project>

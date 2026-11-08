@@ -1,0 +1,27 @@
+# --- .NET ---
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.trx
+
+# --- Node / Angular (vedi anche frontend/.gitignore) ---
+node_modules/
+dist/
+.angular/
+
+# --- Segreti: non devono MAI finire nel repository ---
+.env
+.env.*
+!.env.template
+appsettings.*.local.json
+secrets.json
+
+# --- Editor / sistema ---
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
