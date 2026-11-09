@@ -42,7 +42,7 @@ import { GameCard } from './game-card';
     .shelf {
       display: grid;
       grid-auto-flow: column;
-      grid-auto-columns: 42%;
+      grid-auto-columns: 180px;
       gap: 1rem;
       overflow-x: auto;
       scroll-snap-type: x mandatory;
@@ -50,16 +50,32 @@ import { GameCard } from './game-card';
       margin: 0;
       list-style: none;
     }
-    .shelf__item { scroll-snap-align: start; }
+
+    .shelf__item {
+      width: 180px;
+      height: 100%;
+      scroll-snap-align: start;
+    }
     .placeholder { aspect-ratio: 3 / 4.6; }
     @media (min-width: 600px) {
-      .shelf { grid-auto-columns: 28%; }
+      .shelf {
+        grid-auto-columns: 200px;
+      }
+
+      .shelf__item {
+        width: 200px;
+      }
     }
+
     @media (min-width: 1000px) {
       .shelf {
         grid-auto-flow: row;
-        grid-template-columns: repeat(6, 1fr);
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         overflow: visible;
+      }
+
+      .shelf__item {
+        width: auto;
       }
     }
   `,
