@@ -73,6 +73,19 @@ export class GameDetailPage {
     }
   }
 
+  protected iconOf(url: string): string {
+    const host = this.hostOf(url);
+
+    if (host.includes('instagram')) return '◎';
+    if (host.includes('telegram')) return '➤';
+    if (host.includes('youtube')) return '▶';
+    if (host.includes('twitter') || host.includes('x.com')) return '𝕏';
+    if (host.includes('facebook')) return 'f';
+    if (host.includes('discord')) return '☯';
+
+    return '↗';
+  }
+
   protected openScreenshot(shot: Screenshot): void {
     this.lightbox.set(shot);
     this.dialog()?.nativeElement.showModal();

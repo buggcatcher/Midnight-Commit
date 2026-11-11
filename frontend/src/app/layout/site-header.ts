@@ -18,6 +18,11 @@ import { filter, map } from 'rxjs';
           <a routerLink="/games" routerLinkActive="is-active">Catalogo</a>
         </nav>
 
+        <button type="button" class="user-access" aria-label="Accedi">
+          <span class="user-access__icon" aria-hidden="true">♙</span>
+          <span>Accedi</span>
+        </button>
+
         <form class="search" role="search" (submit)="submit($event)">
           <label class="visually-hidden" for="site-search">Cerca un gioco</label>
           <input
@@ -45,8 +50,8 @@ import { filter, map } from 'rxjs';
     }
     .header__inner {
       display: grid;
-      grid-template-columns: auto 1fr;
-      grid-template-areas: 'brand nav' 'search search';
+      grid-template-columns: auto 1fr auto;
+      grid-template-areas: 'brand nav user' 'search search search';
       align-items: center;
       gap: 0.75rem 1.5rem;
       padding-block: 0.75rem;
@@ -83,6 +88,32 @@ import { filter, map } from 'rxjs';
       color: var(--text);
       border-color: var(--accent);
     }
+    .user-access {
+      grid-area: user;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      justify-self: end;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 0.45rem 0.8rem;
+      color: var(--text);
+      background: var(--bg-elevated);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+    }
+    .user-access:hover,
+    .user-access:focus-visible {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 10%, var(--bg-elevated));
+    }
+    .user-access__icon {
+      font-size: 1.1rem;
+      line-height: 1;
+    }
     .search {
       grid-area: search;
       display: flex;
@@ -94,8 +125,8 @@ import { filter, map } from 'rxjs';
     }
     @media (min-width: 760px) {
       .header__inner {
-        grid-template-columns: auto auto 1fr;
-        grid-template-areas: 'brand nav search';
+        grid-template-columns: auto auto 1fr auto;
+        grid-template-areas: 'brand nav search user';
       }
       .nav {
         justify-self: start;

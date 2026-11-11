@@ -150,7 +150,18 @@
             <dd>
               <ul class="links">
                 @for (url of g.websites.slice(0, 8); track url) {
-                  <li><a [href]="url" target="_blank" rel="noopener noreferrer">{{ hostOf(url) }}</a></li>
+                  <li>
+                    <a
+                      class="link-icon"
+                      [href]="url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      [attr.aria-label]="hostOf(url)"
+                      [title]="hostOf(url)"
+                    >
+                      <span aria-hidden="true">{{ iconOf(url) }}</span>
+                    </a>
+                  </li>
                 }
               </ul>
             </dd>
