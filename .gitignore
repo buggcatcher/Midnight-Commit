@@ -14,6 +14,7 @@ dist/
 
 # --- Segreti: non devono MAI finire nel repository ---
 .env
+backend/.env
 .env.*
 !.env.template
 appsettings.*.local.json

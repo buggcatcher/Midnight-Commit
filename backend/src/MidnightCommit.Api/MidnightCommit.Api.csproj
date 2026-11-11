@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -6,11 +6,17 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>MidnightCommit.Api</RootNamespace>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <UserSecretsId>24ff4ac2-58f9-467a-9b79-d14a71964634</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- Wrapper .NET dell'API IGDB v4: https://github.com/kamranayub/igdb-dotnet -->
     <PackageReference Include="IGDB" Version="6.1.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
 
     <!--
       Dipendenze ESPLICITE: arriverebbero comunque tramite IGDB, ma il nostro codice
@@ -32,7 +38,7 @@
       - Microsoft.OpenApi: Microsoft.AspNetCore.OpenApi 10.0.0 porta la 2.0.0; 2.x < 2.7.5 è
         vulnerabile (GHSA-v5pm-xwqc-g5wc).
     -->
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="Microsoft.OpenApi" Version="2.7.5" />
   </ItemGroup>
 

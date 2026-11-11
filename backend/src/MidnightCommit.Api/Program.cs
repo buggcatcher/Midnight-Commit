@@ -3,6 +3,8 @@ using MidnightCommit.Api.Common;
 using MidnightCommit.Api.Features.Games;
 using MidnightCommit.Api.Infrastructure.Configuration;
 using MidnightCommit.Api.Infrastructure.Igdb;
+using Microsoft.EntityFrameworkCore;
+using MidnightCommit.Api.Data;
 
 // Il file .env va caricato PRIMA di creare il builder: il builder legge le variabili
 // d'ambiente al momento della creazione. Le variabili già presenti nell'ambiente vincono.
@@ -52,7 +54,16 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 
+builder.Services.AddDbContext<AppDbContext>(o =>
+    o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
 
 if (dotEnv is not null)
 {
