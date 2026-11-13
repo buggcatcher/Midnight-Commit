@@ -6,14 +6,16 @@ import { RouterLink } from '@angular/router';
 import { errorOf } from '../../core/api/api-error';
 import { GamesApi } from '../../core/api/games-api.service';
 import { Screenshot } from '../../core/models/game.models';
+import { FavoriteButton } from '../../shared/ui/favorite-button';
 import { GameShelf } from '../../shared/ui/game-shelf';
+import { FALLBACK_IMAGE, ImgFallback } from '../../shared/ui/img-fallback';
 import { RatingBadge } from '../../shared/ui/rating-badge';
 
 const YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
 
 @Component({
   selector: 'app-game-detail-page',
-  imports: [DatePipe, RouterLink, GameShelf, RatingBadge],
+  imports: [DatePipe, RouterLink, GameShelf, RatingBadge, ImgFallback, FavoriteButton],
   templateUrl: './game-detail.page.html',
   styleUrl: './game-detail.page.css',
 })
@@ -37,6 +39,7 @@ export class GameDetailPage {
   });
 
   protected readonly errorOf = errorOf;
+  protected readonly fallback = FALLBACK_IMAGE;
 
   /** Video scelto dall'utente; torna a null (primo trailer) quando cambia il gioco. */
   protected readonly selectedVideo = linkedSignal<number | undefined, string | null>({

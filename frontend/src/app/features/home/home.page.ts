@@ -5,11 +5,12 @@ import { errorOf, valueOr } from '../../core/api/api-error';
 import { GamesApi } from '../../core/api/games-api.service';
 import { GameSummary } from '../../core/models/game.models';
 import { GameShelf } from '../../shared/ui/game-shelf';
+import { FALLBACK_IMAGE, ImgFallback } from '../../shared/ui/img-fallback';
 import { RatingBadge } from '../../shared/ui/rating-badge';
 
 @Component({
   selector: 'app-home-page',
-  imports: [GameShelf, RatingBadge, RouterLink],
+  imports: [GameShelf, RatingBadge, RouterLink, ImgFallback],
   templateUrl: './home.page.html',
   styleUrl: './home.page.css',
 })
@@ -29,4 +30,5 @@ export class HomePage {
 
   protected readonly valueOr = valueOr;
   protected readonly errorOf = errorOf;
+  protected readonly fallback = FALLBACK_IMAGE;
 }

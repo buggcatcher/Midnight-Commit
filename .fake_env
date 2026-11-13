@@ -4,7 +4,7 @@
 # - un valore vuoto equivale a "non impostato"
 # =============================================================================
 
-# --- Obbligatori: credenziali dell'app su https://dev.twitch.tv/console/apps ---
+# --- Credenziali dell'app su https://dev.twitch.tv/console/apps ---
 Igdb__ClientId=123456789qwerty
 Igdb__ClientSecret=123456789qwerty
 
@@ -14,6 +14,19 @@ Igdb__PopularityTypeId=1
 
 # Origini ammesse dal CORS (in sviluppo il proxy di Angular non ne ha bisogno)
 Cors__AllowedOrigins__0=http://localhost:4321
+
+# --- Login con Twitch ------------------------------------------
+# Vuoti = si usano Igdb__ClientId/ClientSecret, cioè la stessa app Twitch.
+# Nella console di Twitch, alla voce "OAuth Redirect URLs" dell'app, vanno aggiunti:
+#   http://localhost:4200/signin-twitch   (sviluppo: ng serve + dotnet run)
+#   http://localhost:8080/signin-twitch   (docker compose)
+# Auth__Twitch__ClientId=
+# Auth__Twitch__ClientSecret=
+
+# --- Postgress ------------------------------------------
+POSTGRES_USER=midnight
+POSTGRES_PASSWORD=change-me
+POSTGRES_DB=midnightcommit
 
 # --- fun fact -------------------------------------------------------------
 # tipicamente .NET defaulta i secrets in:

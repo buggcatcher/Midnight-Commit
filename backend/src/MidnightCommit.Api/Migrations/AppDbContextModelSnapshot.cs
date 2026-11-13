@@ -46,16 +46,22 @@ namespace MidnightCommit.Api.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("AvatarUrl")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("DisplayName")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
                     b.Property<string>("Email")
-                        .IsRequired()
                         .HasMaxLength(255)
                         .HasColumnType("character varying(255)");
 
                     b.Property<string>("PasswordHash")
-                        .IsRequired()
                         .HasColumnType("text");
 
                     b.Property<string>("Username")
@@ -74,6 +80,29 @@ namespace MidnightCommit.Api.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("MidnightCommit.Api.Data.UserLogin", b =>
+                {
+                    b.Property<string>("Provider")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("ProviderKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Provider", "ProviderKey");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("UserLogins");
+                });
+
             modelBuilder.Entity("MidnightCommit.Api.Data.Favorite", b =>
                 {
                     b.HasOne("MidnightCommit.Api.Data.User", "User")
@@ -85,9 +114,22 @@ namespace MidnightCommit.Api.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("MidnightCommit.Api.Data.UserLogin", b =>
+                {
+                    b.HasOne("MidnightCommit.Api.Data.User", "User")
+                        .WithMany("Logins")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("MidnightCommit.Api.Data.User", b =>
                 {
                     b.Navigation("Favorites");
+
+                    b.Navigation("Logins");
                 });
 #pragma warning restore 612, 618
         }

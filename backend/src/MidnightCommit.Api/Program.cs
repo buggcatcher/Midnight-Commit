@@ -1,5 +1,7 @@
 using System.Threading.RateLimiting;
 using MidnightCommit.Api.Common;
+using MidnightCommit.Api.Features.Auth;
+using MidnightCommit.Api.Features.Favorites;
 using MidnightCommit.Api.Features.Games;
 using MidnightCommit.Api.Infrastructure.Configuration;
 using MidnightCommit.Api.Infrastructure.Igdb;
@@ -57,11 +59,15 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
+// Login con Twitch (OAuth 2.0) + sessione in un cookie HttpOnly. Vedi Features/Auth/AuthSetup.cs.
+builder.Services.AddAppAuthentication(builder.Configuration);
+
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
+// Applica le migrazioni mancanti all'avvio, in ogni ambiente (anche nel container in Production):
+// con una sola istanza del backend è il modo più semplice per tenere lo schema allineato al codice.
+using (var scope = app.Services.CreateScope())
 {
-    using var scope = app.Services.CreateScope();
     scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
 }
 
@@ -86,12 +92,16 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseCors(FrontendCors);
+app.UseAuthentication();   // legge il cookie e gestisce /signin-twitch
+app.UseAuthorization();    // applica RequireAuthorization() (401 se non collegato)
 app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
 
 app.MapGroup("/api/v1")
     .MapGamesEndpoints()
+    .MapAuthEndpoints()
+    .MapFavoritesEndpoints()
     .RequireRateLimiting(ApiRateLimit);
 
 app.Run();

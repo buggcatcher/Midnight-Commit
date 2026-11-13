@@ -215,3 +215,7 @@
     top: 5.5rem;
   }
 }
+
+.hero__actions {
+  margin-top: 1rem;
+}

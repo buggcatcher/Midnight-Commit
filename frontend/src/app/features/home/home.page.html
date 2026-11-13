@@ -5,9 +5,7 @@
         <div class="hero__backdrop" [style.background-image]="'url(' + game.coverUrl + ')'"></div>
       }
       <div class="hero__content">
-        @if (game.coverUrl) {
-          <img class="hero__cover" [src]="game.coverUrl" [alt]="'Copertina di ' + game.name" />
-        }
+        <img class="hero__cover" appFallback [src]="game.coverUrl ?? fallback" [alt]="'Copertina di ' + game.name" />
         <div class="hero__text">
           <p class="hero__eyebrow">In evidenza · il più popolare ora</p>
           <h1 class="hero__title">{{ game.name }}</h1>

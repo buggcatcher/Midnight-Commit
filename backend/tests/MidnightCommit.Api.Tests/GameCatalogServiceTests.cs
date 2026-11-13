@@ -99,6 +99,23 @@ public class GameCatalogServiceTests
         Assert.Contains("where id = 999;", Assert.Single(_igdb.Calls).Query);
     }
 
+    [Fact]
+    public async Task GetSummariesAsync_KeepsRequestedOrderSkipsUnknownAndQueriesOnlyMissing()
+    {
+        _igdb.Games = [Game(20), Game(10)]; // 99 non esiste su IGDB
+
+        var first = await _service.GetSummariesAsync([10, 99, 20], CancellationToken.None);
+        Assert.Equal(new long[] { 10, 20 }, first.Select(g => g.Id).ToArray());
+        Assert.Contains("id = (10,99,20)", Assert.Single(_igdb.Calls).Query);
+
+        // 10 e 20 sono in cache: la seconda query chiede solo il gioco nuovo (e 99, mai trovato).
+        _igdb.Games = [Game(30)];
+        var second = await _service.GetSummariesAsync([30, 20, 10, 99], CancellationToken.None);
+        Assert.Equal(new long[] { 30, 20, 10 }, second.Select(g => g.Id).ToArray());
+        Assert.Equal(2, _igdb.Calls.Count);
+        Assert.Contains("id = (30,99)", _igdb.Calls[1].Query);
+    }
+
     private static Game Game(long id) => new() { Id = id, Name = $"Game {id}" };
 
     private static PopularityPrimitive Primitive(long gameId) => new() { GameId = gameId, Value = 1 };

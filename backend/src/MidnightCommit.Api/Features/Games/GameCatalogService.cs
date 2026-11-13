@@ -16,6 +16,12 @@ public interface IGameCatalogService
 
     Task<GameDetailDto?> GetByIdAsync(long id, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Schede compatte di giochi scelti per id (per esempio i preferiti), nello stesso ordine
+    /// degli id ricevuti. Gli id inesistenti su IGDB vengono saltati.
+    /// </summary>
+    Task<IReadOnlyList<GameSummaryDto>> GetSummariesAsync(IReadOnlyList<long> ids, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<LookupDto>> GetGenresAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<LookupDto>> GetPlatformsAsync(CancellationToken cancellationToken);
@@ -110,6 +116,53 @@ internal sealed class GameCatalogService(
             return games.Count == 0 ? null : GameMapper.ToDetail(games[0]);
         });
     }
+
+    public async Task<IReadOnlyList<GameSummaryDto>> GetSummariesAsync(
+        IReadOnlyList<long> ids, CancellationToken cancellationToken)
+    {
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(ids.Count, IgdbQuery.MaxLimit);
+
+        // Cache per singolo gioco: aggiungere o togliere un preferito non invalida gli altri,
+        // quindi IGDB riceve una query solo per i giochi mai visti nell'ultima ora.
+        var found = new Dictionary<long, GameSummaryDto>();
+        var missing = new List<long>();
+        foreach (var id in ids.Distinct())
+        {
+            if (cache.TryGetValue(SummaryKey(id), out GameSummaryDto? cached) && cached is not null)
+            {
+                found[id] = cached;
+            }
+            else
+            {
+                missing.Add(id);
+            }
+        }
+
+        if (missing.Count > 0)
+        {
+            var query = new IgdbQuery()
+                .Fields(GameFields.Summary)
+                .WhereIdIn(missing)
+                .Limit(missing.Count)
+                .Build();
+
+            var games = await igdb.QueryAsync<Game>(IGDBClient.Endpoints.Games, query, cancellationToken);
+            foreach (var game in games)
+            {
+                if (game.Id is not { } id)
+                {
+                    continue;
+                }
+                var summary = GameMapper.ToSummary(game);
+                cache.Set(SummaryKey(id), summary, DetailTtl);
+                found[id] = summary;
+            }
+        }
+
+        return ids.Distinct().Where(found.ContainsKey).Select(id => found[id]).ToArray();
+    }
+
+    private static string SummaryKey(long id) => $"summary:{id.ToString(CultureInfo.InvariantCulture)}";
 
     public Task<IReadOnlyList<LookupDto>> GetGenresAsync(CancellationToken cancellationToken) =>
         GetOrCreateAsync("lookup:genres", LookupTtl, async () =>

@@ -22,6 +22,12 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Default: "Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      # Legge X-Forwarded-For/Proto da nginx: IP reale per il rate limiter, schema giusto per OAuth.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+      # Chiavi che cifrano il cookie di login: su un volume, così sopravvivono a rebuild e riavvii.
+      DataProtection__KeysPath: /keys
+    volumes:
+      - dpkeys:/keys
     depends_on:
       db:
         condition: service_healthy
@@ -35,3 +41,4 @@ services:
 
 volumes:
   pgdata:
+  dpkeys:

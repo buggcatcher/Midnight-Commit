@@ -75,3 +75,27 @@ Rules:
 .env and backend/.env are never committed. Only the .example and .template files are.
 Always commit the Migrations/ folder. If two people create a migration at the same time, one must dotnet ef migrations remove and recreate it after pulling.
 password authentication failed means the volume holds an old password: run down -v.
+
+# LOGIN CON TWITCH E PREFERITI
+
+1. Su https://dev.twitch.tv/console/apps apri l'app che usi già per IGDB → **Manage** → **OAuth Redirect URLs** e aggiungi:
+   - `http://localhost:4200/signin-twitch` (sviluppo: `npm start` + `dotnet watch run`)
+   - `http://localhost:8080/signin-twitch` (docker compose)
+2. Nient'altro da configurare: il login usa le stesse `Igdb__ClientId` / `Igdb__ClientSecret` di `backend/.env`.
+   Per usare un'altra app Twitch: `Auth__Twitch__ClientId` e `Auth__Twitch__ClientSecret` (vedi `.fake_env`).
+3. La migrazione `AddExternalLogins` viene applicata all'avvio del backend. Per controllare che il modello
+   e le migrazioni coincidano: `cd backend/src/MidnightCommit.Api && dotnet ef migrations has-pending-model-changes`.
+
+Endpoint nuovi (tutti sotto `/api/v1`):
+
+| Metodo | Percorso | Cosa fa |
+|---|---|---|
+| GET | `/auth/login/twitch?returnUrl=/games/1942` | Avvia il login (redirect a Twitch), poi torna a `returnUrl` |
+| GET | `/auth/me` | Utente collegato, o 401 |
+| POST | `/auth/logout` | Chiude la sessione (204) |
+| GET | `/favorites` | Schede dei giochi preferiti, dal più recente (401 senza login) |
+| GET | `/favorites/ids` | Solo gli id dei preferiti |
+| PUT | `/favorites/{gameId}` | Aggiunge (204; 404 se il gioco non esiste su IGDB) |
+| DELETE | `/favorites/{gameId}` | Rimuove (204) |
+
+Il login con email e password non c'è ancora: lo schema è pronto (`Email` e `PasswordHash` facoltativi in `Users`).

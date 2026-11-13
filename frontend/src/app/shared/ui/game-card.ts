@@ -1,19 +1,25 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { GameSummary } from '../../core/models/game.models';
+import { FavoriteButton } from './favorite-button';
+import { FALLBACK_IMAGE, ImgFallback } from './img-fallback';
 import { RatingBadge } from './rating-badge';
 
 @Component({
   selector: 'app-game-card',
-  imports: [RouterLink, RatingBadge],
+  imports: [RouterLink, RatingBadge, ImgFallback, FavoriteButton],
   template: `
     <a class="card" [routerLink]="['/games', game().id]">
       <div class="card__cover">
-        @if (game().coverUrl; as cover) {
-          <img [src]="cover" [alt]="'Copertina di ' + game().name" loading="lazy" decoding="async" />
-        } @else {
-          <span class="card__placeholder" aria-hidden="true">{{ initial() }}</span>
-        }
+        <!-- Senza copertina, o se non si carica, si mostra public/fallback.png -->
+        <img
+          appFallback
+          [src]="game().coverUrl ?? fallback"
+          [alt]="'Copertina di ' + game().name"
+          loading="lazy"
+          decoding="async"
+        />
         <app-rating-badge class="card__rating" [value]="game().rating" />
       </div>
       <div class="card__body">
@@ -26,11 +32,23 @@ import { RatingBadge } from './rating-badge';
         </p>
       </div>
     </a>
+    <!-- Fuori dal link: un pulsante dentro un <a> non è HTML valido -->
+    @if (auth.isLoggedIn()) {
+      <app-favorite-button class="card__fav" [gameId]="game().id" [gameName]="game().name" />
+    }
   `,
   styles: `
           :host {
+            position: relative;
             display: block;
             height: 100%;
+          }
+
+          .card__fav {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            z-index: 1;
           }
 
           .card {
@@ -98,7 +116,8 @@ export class GameCard {
   readonly game = input.required<GameSummary>();
 
   protected readonly year = computed(() => this.game().releaseDate?.slice(0, 4) ?? null);
-  protected readonly initial = computed(() => this.game().name.charAt(0).toUpperCase());
+  protected readonly auth = inject(AuthService);
+  protected readonly fallback = FALLBACK_IMAGE;
   protected readonly platformsLabel = computed(() => {
     const platforms = this.game().platforms;
     return platforms.length > 3 ? `${platforms.slice(0, 3).join(', ')} +${platforms.length - 3}` : platforms.join(', ');

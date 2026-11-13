@@ -1,0 +1,8 @@
+# Il contesto di build è ./frontend: la .dockerignore della radice qui non vale.
+# node_modules dell'host non deve finire sopra quello installato da `npm ci` nel container
+# (i binari nativi compilati per Fedora/glibc non girano su Alpine/musl).
+node_modules/
+dist/
+.angular/
+.env
+.git/

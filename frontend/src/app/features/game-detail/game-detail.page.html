@@ -12,12 +12,10 @@
 
   <section class="hero">
     @if (g.backgroundUrl) {
-      <img class="hero__bg" [src]="g.backgroundUrl" alt="" />
+      <img class="hero__bg" [src]="g.backgroundUrl" alt="" (error)="$any($event.target).hidden = true" />
     }
     <div class="container hero__content">
-      @if (g.coverUrl) {
-        <img class="hero__cover" [src]="g.coverUrl" [alt]="'Copertina di ' + g.name" />
-      }
+      <img class="hero__cover" appFallback [src]="g.coverUrl ?? fallback" [alt]="'Copertina di ' + g.name" />
       <div>
         <h1 class="hero__title">{{ g.name }}</h1>
         <p class="hero__meta">
@@ -35,6 +33,9 @@
             <li class="chip">{{ genre }}</li>
           }
         </ul>
+        <div class="hero__actions">
+          <app-favorite-button variant="full" [gameId]="g.id" [gameName]="g.name" />
+        </div>
       </div>
     </div>
   </section>
@@ -86,7 +87,7 @@
             @for (shot of g.screenshots; track shot.fullUrl; let i = $index) {
               <li>
                 <button type="button" class="shot" (click)="openScreenshot(shot)">
-                  <img [src]="shot.thumbnailUrl" [alt]="'Screenshot ' + (i + 1) + ' di ' + g.name" loading="lazy" />
+                  <img appFallback [src]="shot.thumbnailUrl" [alt]="'Screenshot ' + (i + 1) + ' di ' + g.name" loading="lazy" />
                 </button>
               </li>
             }
@@ -182,7 +183,7 @@
 
   <dialog #lightboxDialog class="lightbox" (close)="lightbox.set(null)" (click)="closeScreenshot()">
     @if (lightbox(); as shot) {
-      <img [src]="shot.fullUrl" [alt]="'Screenshot di ' + g.name" />
+      <img appFallback [src]="shot.fullUrl" [alt]="'Screenshot di ' + g.name" />
     }
     <button type="button" class="btn lightbox__close" (click)="closeScreenshot()" aria-label="Chiudi">✕</button>
   </dialog>

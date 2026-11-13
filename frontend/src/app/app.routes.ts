@@ -20,6 +20,11 @@ export const routes: Routes = [
       import('./features/game-detail/game-detail.page').then((m) => m.GameDetailPage),
   },
   {
+    path: 'favorites',
+    title: 'MidnightCommit · Preferiti',
+    loadComponent: () => import('./features/favorites/favorites.page').then((m) => m.FavoritesPage),
+  },
+  {
     path: '**',
     title: 'MidnightCommit · Pagina non trovata',
     loadComponent: () => import('./features/not-found.page').then((m) => m.NotFoundPage),
