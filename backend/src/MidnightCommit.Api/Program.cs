@@ -1,12 +1,14 @@
-using System.Threading.RateLimiting;
-using MidnightCommit.Api.Common;
+using MidnightCommit.Api.Common.Errors;
+using MidnightCommit.Api.Common.Http;
 using MidnightCommit.Api.Features.Auth;
 using MidnightCommit.Api.Features.Favorites;
 using MidnightCommit.Api.Features.Games;
 using MidnightCommit.Api.Infrastructure.Configuration;
+using MidnightCommit.Api.Infrastructure.Data;
 using MidnightCommit.Api.Infrastructure.Igdb;
-using Microsoft.EntityFrameworkCore;
-using MidnightCommit.Api.Data;
+
+// Program.cs è l'indice dell'applicazione: elenca COSA viene configurato.
+// Il COME di ogni parte sta nel metodo Add… corrispondente (F12 nell'editor per aprirlo).
 
 // Il file .env va caricato PRIMA di creare il builder: il builder legge le variabili
 // d'ambiente al momento della creazione. Le variabili già presenti nell'ambiente vincono.
@@ -18,58 +20,23 @@ var builder = WebApplication.CreateBuilder(args);
 // Servizi (Dependency Injection)
 // ---------------------------------------------------------------------------
 
-// Integrazione IGDB: opzioni validate all'avvio, client singleton, gateway.
-builder.Services.AddIgdb(builder.Configuration);
-
+builder.Services.AddIgdb(builder.Configuration);                   // Infrastructure/Igdb
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<IGameCatalogService, GameCatalogService>();
 
-// Errori uniformi in formato Problem Details (application/problem+json).
-builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<IgdbExceptionHandler>();
+builder.Services.AddDatabase(builder.Configuration);               // Infrastructure/Data/DatabaseSetup.cs
+builder.Services.AddAppAuthentication(builder.Configuration);      // Features/Auth/AuthSetup.cs
+
+builder.Services.AddErrorHandling();                               // Common/Errors/ErrorHandlingSetup.cs
+builder.Services.AddFrontendCors(builder.Configuration);           // Common/Http/CorsSetup.cs
+builder.Services.AddApiRateLimiting();                             // Common/Http/RateLimitingSetup.cs
 
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();
 
-// CORS: necessario solo se il frontend chiama l'API da un'altra origine.
-// In sviluppo il proxy di Angular rende le chiamate same-origin, quindi è una rete di sicurezza.
-const string FrontendCors = "Frontend";
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-builder.Services.AddCors(options =>
-    options.AddPolicy(FrontendCors, policy =>
-        policy.WithOrigins(allowedOrigins).AllowAnyHeader().WithMethods("GET")));
-
-// Rate limiting verso i NOSTRI client: protegge la quota IGDB (4 req/s per Client ID)
-// da un singolo utente che martella l'API.
-const string ApiRateLimit = "api";
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-    options.AddPolicy(ApiRateLimit, context =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            partitionKey: context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-            factory: _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = 120,
-                Window = TimeSpan.FromMinutes(1),
-                QueueLimit = 0,
-            }));
-});
-
-builder.Services.AddDbContext<AppDbContext>(o =>
-    o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
-
-// Login con Twitch (OAuth 2.0) + sessione in un cookie HttpOnly. Vedi Features/Auth/AuthSetup.cs.
-builder.Services.AddAppAuthentication(builder.Configuration);
-
 var app = builder.Build();
 
-// Applica le migrazioni mancanti all'avvio, in ogni ambiente (anche nel container in Production):
-// con una sola istanza del backend è il modo più semplice per tenere lo schema allineato al codice.
-using (var scope = app.Services.CreateScope())
-{
-    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
-}
+app.MigrateDatabase();
 
 if (dotEnv is not null)
 {
@@ -80,21 +47,22 @@ if (dotEnv is not null)
 }
 
 // ---------------------------------------------------------------------------
-// Pipeline HTTP (l'ordine dei middleware conta)
+// Pipeline HTTP. Resta qui, tutta insieme, perché L'ORDINE CONTA:
+// ogni richiesta attraversa i middleware dall'alto verso il basso.
 // ---------------------------------------------------------------------------
 
-app.UseExceptionHandler();
-app.UseStatusCodePages();
+app.UseExceptionHandler();      // 1. per primo: cattura le eccezioni di tutto ciò che segue
+app.UseStatusCodePages();       // 2. dà un corpo Problem Details anche a 404/405 senza corpo
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi(); // http://localhost:5000/openapi/v1.json
+    app.MapOpenApi();           // /openapi/v1.json, solo in sviluppo
 }
 
-app.UseCors(FrontendCors);
-app.UseAuthentication();   // legge il cookie e gestisce /signin-twitch
-app.UseAuthorization();    // applica RequireAuthorization() (401 se non collegato)
-app.UseRateLimiter();
+app.UseCors(CorsSetup.FrontendPolicy);
+app.UseAuthentication();        // 3. legge il cookie (chi sei) e gestisce /signin-twitch
+app.UseAuthorization();         // 4. dopo l'autenticazione: applica RequireAuthorization() (401)
+app.UseRateLimiter();           // 5. limita le richieste prima che arrivino agli endpoint
 
 app.MapHealthChecks("/health");
 
@@ -102,7 +70,7 @@ app.MapGroup("/api/v1")
     .MapGamesEndpoints()
     .MapAuthEndpoints()
     .MapFavoritesEndpoints()
-    .RequireRateLimiting(ApiRateLimit);
+    .RequireRateLimiting(RateLimitingSetup.ApiPolicy);
 
 app.Run();
 

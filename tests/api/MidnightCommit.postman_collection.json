@@ -1,0 +1,1787 @@
+{
+  "info": {
+    "_postman_id": "0ecb201e-a467-537e-b2bc-272021b95355",
+    "name": "MidnightCommit API",
+    "description": "Test delle API di MidnightCommit (requisito V.5).\n\nPrima di eseguirli: `docker compose up -d` e sito raggiungibile su `{{baseUrl}}`.\n\n- Cartelle 1-5: automatiche, nessun login richiesto.\n- Cartella 6: richiede la variabile `authCookie` (valore del cookie `.MidnightCommit.Auth` copiato dal browser dopo il login con Twitch).\n- Cartella 7: rate limit; manda richieste finché non riceve 429, poi il tuo IP resta bloccato per circa un minuto. Eseguila per ultima o da sola.\n\nDa terminale: `scripts/test-api.sh` (vedi `tests/api/README.md`).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Controllo comune a tutte le richieste",
+          "pm.test(\"Tempo di risposta sotto i 5 secondi\", () => pm.expect(pm.response.responseTime).to.be.below(5000));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "burstCount",
+      "value": "0"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Catalogo",
+      "description": "Ricerca, filtri, ordinamento e paginazione (IV.1.2, IV.1.3).",
+      "item": [
+        {
+          "name": "Catalogo, prima pagina",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "const page = pm.response.code === 200 ? pm.response.json() : {};",
+                  "const items = page.items || [];",
+                  "pm.test(\"Pagina con elementi e metadati\", () => {",
+                  "  pm.expect(items).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(page.page).to.be.a(\"number\");",
+                  "  pm.expect(page.pageSize).to.be.a(\"number\");",
+                  "  pm.expect(items.length).to.be.at.most(page.pageSize);",
+                  "});",
+                  "pm.test(\"Ogni gioco ha i campi della card\", () => {",
+                  "  for (const g of items) {",
+                  "    pm.expect(g.id, \"id\").to.be.a(\"number\");",
+                  "    pm.expect(g.name, \"name\").to.be.a(\"string\");",
+                  "    pm.expect(g, \"coverUrl\").to.have.property(\"coverUrl\");",
+                  "    pm.expect(g, \"releaseDate\").to.have.property(\"releaseDate\");",
+                  "    pm.expect(g, \"rating\").to.have.property(\"rating\");",
+                  "    pm.expect(g.genres, \"genres\").to.be.an(\"array\");",
+                  "    pm.expect(g.platforms, \"platforms\").to.be.an(\"array\");",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ricerca per nome",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games?search=zelda",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "zelda"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "const page = pm.response.code === 200 ? pm.response.json() : {};",
+                  "const items = page.items || [];",
+                  "pm.test(\"Pagina con elementi e metadati\", () => {",
+                  "  pm.expect(items).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(page.page).to.be.a(\"number\");",
+                  "  pm.expect(page.pageSize).to.be.a(\"number\");",
+                  "  pm.expect(items.length).to.be.at.most(page.pageSize);",
+                  "});",
+                  "pm.test(\"Ogni gioco ha i campi della card\", () => {",
+                  "  for (const g of items) {",
+                  "    pm.expect(g.id, \"id\").to.be.a(\"number\");",
+                  "    pm.expect(g.name, \"name\").to.be.a(\"string\");",
+                  "    pm.expect(g, \"coverUrl\").to.have.property(\"coverUrl\");",
+                  "    pm.expect(g, \"releaseDate\").to.have.property(\"releaseDate\");",
+                  "    pm.expect(g, \"rating\").to.have.property(\"rating\");",
+                  "    pm.expect(g.genres, \"genres\").to.be.an(\"array\");",
+                  "    pm.expect(g.platforms, \"platforms\").to.be.an(\"array\");",
+                  "  }",
+                  "});",
+                  "pm.test(\"I risultati contengono il termine cercato\", () => {",
+                  "  pm.expect(items.some(g => g.name.toLowerCase().includes(\"zelda\"))).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filtro genere + piattaforma, ordine per voto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games?genre=12&platform=6&sort=rating",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games"
+              ],
+              "query": [
+                {
+                  "key": "genre",
+                  "value": "12"
+                },
+                {
+                  "key": "platform",
+                  "value": "6"
+                },
+                {
+                  "key": "sort",
+                  "value": "rating"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "const page = pm.response.code === 200 ? pm.response.json() : {};",
+                  "const items = page.items || [];",
+                  "pm.test(\"Pagina con elementi e metadati\", () => {",
+                  "  pm.expect(items).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(page.page).to.be.a(\"number\");",
+                  "  pm.expect(page.pageSize).to.be.a(\"number\");",
+                  "  pm.expect(items.length).to.be.at.most(page.pageSize);",
+                  "});",
+                  "pm.test(\"Ogni gioco ha i campi della card\", () => {",
+                  "  for (const g of items) {",
+                  "    pm.expect(g.id, \"id\").to.be.a(\"number\");",
+                  "    pm.expect(g.name, \"name\").to.be.a(\"string\");",
+                  "    pm.expect(g, \"coverUrl\").to.have.property(\"coverUrl\");",
+                  "    pm.expect(g, \"releaseDate\").to.have.property(\"releaseDate\");",
+                  "    pm.expect(g, \"rating\").to.have.property(\"rating\");",
+                  "    pm.expect(g.genres, \"genres\").to.be.an(\"array\");",
+                  "    pm.expect(g.platforms, \"platforms\").to.be.an(\"array\");",
+                  "  }",
+                  "});",
+                  "pm.test(\"Tutti i giochi hanno il genere Role-playing (RPG)\", () => {",
+                  "  for (const g of items) pm.expect(g.genres.join(\" \")).to.include(\"Role-playing\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ordine alfabetico",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games?sort=name&pageSize=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "name"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "L'ordine esatto lo decide IGDB (maiuscole, simboli e cifre compresi): qui si verifica che il parametro sia accettato."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "const page = pm.response.code === 200 ? pm.response.json() : {};",
+                  "const items = page.items || [];",
+                  "pm.test(\"Pagina con elementi e metadati\", () => {",
+                  "  pm.expect(items).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(page.page).to.be.a(\"number\");",
+                  "  pm.expect(page.pageSize).to.be.a(\"number\");",
+                  "  pm.expect(items.length).to.be.at.most(page.pageSize);",
+                  "});",
+                  "pm.test(\"Ogni gioco ha i campi della card\", () => {",
+                  "  for (const g of items) {",
+                  "    pm.expect(g.id, \"id\").to.be.a(\"number\");",
+                  "    pm.expect(g.name, \"name\").to.be.a(\"string\");",
+                  "    pm.expect(g, \"coverUrl\").to.have.property(\"coverUrl\");",
+                  "    pm.expect(g, \"releaseDate\").to.have.property(\"releaseDate\");",
+                  "    pm.expect(g, \"rating\").to.have.property(\"rating\");",
+                  "    pm.expect(g.genres, \"genres\").to.be.an(\"array\");",
+                  "    pm.expect(g.platforms, \"platforms\").to.be.an(\"array\");",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pagina 2 con 5 elementi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games?page=2&pageSize=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "const page = pm.response.code === 200 ? pm.response.json() : {};",
+                  "const items = page.items || [];",
+                  "pm.test(\"Pagina con elementi e metadati\", () => {",
+                  "  pm.expect(items).to.be.an(\"array\").that.is.not.empty;",
+                  "  pm.expect(page.page).to.be.a(\"number\");",
+                  "  pm.expect(page.pageSize).to.be.a(\"number\");",
+                  "  pm.expect(items.length).to.be.at.most(page.pageSize);",
+                  "});",
+                  "pm.test(\"Ogni gioco ha i campi della card\", () => {",
+                  "  for (const g of items) {",
+                  "    pm.expect(g.id, \"id\").to.be.a(\"number\");",
+                  "    pm.expect(g.name, \"name\").to.be.a(\"string\");",
+                  "    pm.expect(g, \"coverUrl\").to.have.property(\"coverUrl\");",
+                  "    pm.expect(g, \"releaseDate\").to.have.property(\"releaseDate\");",
+                  "    pm.expect(g, \"rating\").to.have.property(\"rating\");",
+                  "    pm.expect(g.genres, \"genres\").to.be.an(\"array\");",
+                  "    pm.expect(g.platforms, \"platforms\").to.be.an(\"array\");",
+                  "  }",
+                  "});",
+                  "pm.test(\"Rispetta page e pageSize richiesti\", () => {",
+                  "  pm.expect(page.page).to.eql(2);",
+                  "  pm.expect(page.pageSize).to.eql(5);",
+                  "  pm.expect(items.length).to.eql(5);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Liste e filtri",
+      "description": "Liste della home (IV.1.1) e valori per i menu dei filtri.",
+      "item": [
+        {
+          "name": "Lista popular",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games/lists/popular",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games",
+                "lists",
+                "popular"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "const items = pm.response.code === 200 ? pm.response.json() : [];",
+                  "pm.test(\"Lista non vuota\", () => pm.expect(items).to.be.an(\"array\").that.is.not.empty);",
+                  "pm.test(\"Ogni gioco ha i campi della card\", () => {",
+                  "  for (const g of items) {",
+                  "    pm.expect(g.id, \"id\").to.be.a(\"number\");",
+                  "    pm.expect(g.name, \"name\").to.be.a(\"string\");",
+                  "    pm.expect(g, \"coverUrl\").to.have.property(\"coverUrl\");",
+                  "    pm.expect(g, \"releaseDate\").to.have.property(\"releaseDate\");",
+                  "    pm.expect(g, \"rating\").to.have.property(\"rating\");",
+                  "    pm.expect(g.genres, \"genres\").to.be.an(\"array\");",
+                  "    pm.expect(g.platforms, \"platforms\").to.be.an(\"array\");",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lista top-rated",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games/lists/top-rated",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games",
+                "lists",
+                "top-rated"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "const items = pm.response.code === 200 ? pm.response.json() : [];",
+                  "pm.test(\"Lista non vuota\", () => pm.expect(items).to.be.an(\"array\").that.is.not.empty);",
+                  "pm.test(\"Ogni gioco ha i campi della card\", () => {",
+                  "  for (const g of items) {",
+                  "    pm.expect(g.id, \"id\").to.be.a(\"number\");",
+                  "    pm.expect(g.name, \"name\").to.be.a(\"string\");",
+                  "    pm.expect(g, \"coverUrl\").to.have.property(\"coverUrl\");",
+                  "    pm.expect(g, \"releaseDate\").to.have.property(\"releaseDate\");",
+                  "    pm.expect(g, \"rating\").to.have.property(\"rating\");",
+                  "    pm.expect(g.genres, \"genres\").to.be.an(\"array\");",
+                  "    pm.expect(g.platforms, \"platforms\").to.be.an(\"array\");",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lista upcoming",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games/lists/upcoming",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games",
+                "lists",
+                "upcoming"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "const items = pm.response.code === 200 ? pm.response.json() : [];",
+                  "pm.test(\"Lista non vuota\", () => pm.expect(items).to.be.an(\"array\").that.is.not.empty);",
+                  "pm.test(\"Ogni gioco ha i campi della card\", () => {",
+                  "  for (const g of items) {",
+                  "    pm.expect(g.id, \"id\").to.be.a(\"number\");",
+                  "    pm.expect(g.name, \"name\").to.be.a(\"string\");",
+                  "    pm.expect(g, \"coverUrl\").to.have.property(\"coverUrl\");",
+                  "    pm.expect(g, \"releaseDate\").to.have.property(\"releaseDate\");",
+                  "    pm.expect(g, \"rating\").to.have.property(\"rating\");",
+                  "    pm.expect(g.genres, \"genres\").to.be.an(\"array\");",
+                  "    pm.expect(g.platforms, \"platforms\").to.be.an(\"array\");",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lista new-releases con limit=5",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games/lists/new-releases?limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games",
+                "lists",
+                "new-releases"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "const items = pm.response.code === 200 ? pm.response.json() : [];",
+                  "pm.test(\"Lista non vuota\", () => pm.expect(items).to.be.an(\"array\").that.is.not.empty);",
+                  "pm.test(\"Ogni gioco ha i campi della card\", () => {",
+                  "  for (const g of items) {",
+                  "    pm.expect(g.id, \"id\").to.be.a(\"number\");",
+                  "    pm.expect(g.name, \"name\").to.be.a(\"string\");",
+                  "    pm.expect(g, \"coverUrl\").to.have.property(\"coverUrl\");",
+                  "    pm.expect(g, \"releaseDate\").to.have.property(\"releaseDate\");",
+                  "    pm.expect(g, \"rating\").to.have.property(\"rating\");",
+                  "    pm.expect(g.genres, \"genres\").to.be.an(\"array\");",
+                  "    pm.expect(g.platforms, \"platforms\").to.be.an(\"array\");",
+                  "  }",
+                  "});",
+                  "pm.test(\"Rispetta limit\", () => pm.expect(items.length).to.be.at.most(5));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Generi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/genres",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "genres"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "const items = pm.response.code === 200 ? pm.response.json() : [];",
+                  "pm.test(\"Elementi con id e nome\", () => {",
+                  "  pm.expect(items).to.be.an(\"array\").that.is.not.empty;",
+                  "  for (const x of items) {",
+                  "    pm.expect(x.id).to.be.a(\"number\");",
+                  "    pm.expect(x.name).to.be.a(\"string\");",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Piattaforme",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/platforms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "platforms"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "const items = pm.response.code === 200 ? pm.response.json() : [];",
+                  "pm.test(\"Elementi con id e nome\", () => {",
+                  "  pm.expect(items).to.be.an(\"array\").that.is.not.empty;",
+                  "  for (const x of items) {",
+                  "    pm.expect(x.id).to.be.a(\"number\");",
+                  "    pm.expect(x.name).to.be.a(\"string\");",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Scheda gioco",
+      "description": "Scheda di dettaglio (IV.1.5).",
+      "item": [
+        {
+          "name": "Scheda di un gioco",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games/{{gameId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games",
+                "{{gameId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "const g = pm.response.code === 200 ? pm.response.json() : { screenshots: [] };",
+                  "pm.test(\"È il gioco richiesto\", () => pm.expect(g.id).to.eql(Number(pm.variables.replaceIn(\"{{gameId}}\"))));",
+                  "pm.test(\"Contiene i campi richiesti dal punto IV.1.5\", () => {",
+                  "  pm.expect(g.name).to.be.a(\"string\");",
+                  "  pm.expect(g, \"descrizione\").to.have.property(\"summary\");",
+                  "  pm.expect(g.screenshots, \"screenshot\").to.be.an(\"array\");",
+                  "  pm.expect(g.genres, \"generi\").to.be.an(\"array\");",
+                  "  pm.expect(g.platforms, \"piattaforme\").to.be.an(\"array\");",
+                  "  pm.expect(g.developers, \"sviluppatori\").to.be.an(\"array\");",
+                  "  pm.expect(g.publishers, \"publisher\").to.be.an(\"array\");",
+                  "  pm.expect(g, \"voto\").to.have.property(\"rating\");",
+                  "  pm.expect(g, \"voto della critica (al posto di Metacritic)\").to.have.property(\"criticRating\");",
+                  "});",
+                  "pm.test(\"Gli URL delle immagini sono https\", () => {",
+                  "  for (const s of g.screenshots) pm.expect(s.thumbnailUrl).to.match(/^https:\\/\\//);",
+                  "  if (g.coverUrl) pm.expect(g.coverUrl).to.match(/^https:\\/\\//);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Errori e validazione",
+      "description": "Parametri non validi e risorse inesistenti (IV.1.7, V.5).",
+      "item": [
+        {
+          "name": "pageSize troppo grande → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games?pageSize=999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games"
+              ],
+              "query": [
+                {
+                  "key": "pageSize",
+                  "value": "999"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Errore in formato Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql(400);",
+                  "  pm.expect(body.title).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"L'errore indica il parametro PageSize\", () => {",
+                  "  const errors = pm.response.json().errors;",
+                  "  pm.expect(errors).to.have.property(\"PageSize\");",
+                  "  pm.expect(errors[\"PageSize\"][0]).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "page = 0 → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games?page=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Errore in formato Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql(400);",
+                  "  pm.expect(body.title).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"L'errore indica il parametro Page\", () => {",
+                  "  const errors = pm.response.json().errors;",
+                  "  pm.expect(errors).to.have.property(\"Page\");",
+                  "  pm.expect(errors[\"Page\"][0]).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ordinamento sconosciuto → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games?sort=xyz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games"
+              ],
+              "query": [
+                {
+                  "key": "sort",
+                  "value": "xyz"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Errore in formato Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql(400);",
+                  "  pm.expect(body.title).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"L'errore indica il parametro Sort\", () => {",
+                  "  const errors = pm.response.json().errors;",
+                  "  pm.expect(errors).to.have.property(\"Sort\");",
+                  "  pm.expect(errors[\"Sort\"][0]).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"Il messaggio elenca i valori ammessi\", () => {",
+                  "  pm.expect(pm.response.json().errors.Sort[0]).to.include(\"rating\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Genere negativo → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games?genre=-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games"
+              ],
+              "query": [
+                {
+                  "key": "genre",
+                  "value": "-1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Errore in formato Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql(400);",
+                  "  pm.expect(body.title).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"L'errore indica il parametro Genre\", () => {",
+                  "  const errors = pm.response.json().errors;",
+                  "  pm.expect(errors).to.have.property(\"Genre\");",
+                  "  pm.expect(errors[\"Genre\"][0]).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ricerca oltre 100 caratteri → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games?search=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Errore in formato Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql(400);",
+                  "  pm.expect(body.title).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"L'errore indica il parametro Search\", () => {",
+                  "  const errors = pm.response.json().errors;",
+                  "  pm.expect(errors).to.have.property(\"Search\");",
+                  "  pm.expect(errors[\"Search\"][0]).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Più errori insieme → 400 con tutti i campi",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games?page=0&pageSize=0&sort=xyz",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "0"
+                },
+                {
+                  "key": "sort",
+                  "value": "xyz"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Errore in formato Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql(400);",
+                  "  pm.expect(body.title).to.be.a(\"string\");",
+                  "});",
+                  "pm.test(\"Riporta tutti i parametri sbagliati\", () => {",
+                  "  pm.expect(pm.response.json().errors).to.include.all.keys(\"Page\", \"PageSize\", \"Sort\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lista inesistente → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games/lists/inesistente",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games",
+                "lists",
+                "inesistente"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "limit fuori intervallo → 400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games/lists/popular?limit=0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games",
+                "lists",
+                "popular"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "0"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Errore in formato Problem Details\", () => {",
+                  "  pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"application/problem+json\");",
+                  "  const body = pm.response.json();",
+                  "  pm.expect(body.status).to.eql(400);",
+                  "  pm.expect(body.title).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gioco inesistente → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games/999999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games",
+                "999999999999"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Id non numerico → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/games/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "games",
+                "abc"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rotta inesistente → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/non-esiste",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "non-esiste"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Auth senza login",
+      "description": "Senza cookie di sessione le rotte protette rispondono 401.",
+      "item": [
+        {
+          "name": "Utente corrente → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Preferiti → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/favorites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "favorites"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Id dei preferiti → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/favorites/ids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "favorites",
+                "ids"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aggiungi preferito → 401",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/favorites/{{gameId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "favorites",
+                "{{gameId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rimuovi preferito → 401",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/favorites/{{gameId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "favorites",
+                "{{gameId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Logout senza sessione → 204",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login → redirect a Twitch",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login/twitch?returnUrl=%2Fgames",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login",
+                "twitch"
+              ],
+              "query": [
+                {
+                  "key": "returnUrl",
+                  "value": "%2Fgames"
+                }
+              ]
+            },
+            "description": "Non segue il redirect: verifica solo che il backend avvii il flusso OAuth verso Twitch con l'indirizzo di ritorno giusto."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 302\", () => pm.response.to.have.status(302));",
+                  "const location = pm.response.headers.get(\"Location\") || \"\";",
+                  "pm.test(\"Porta alla pagina di autorizzazione di Twitch\", () => {",
+                  "  pm.expect(location).to.match(/^https:\\/\\/id\\.twitch\\.tv\\/oauth2\\/authorize\\?/);",
+                  "});",
+                  "pm.test(\"L'indirizzo di ritorno è baseUrl + /signin-twitch (nginx inoltra host e porta)\", () => {",
+                  "  const m = location.match(/[?&]redirect_uri=([^&]+)/);",
+                  "  pm.expect(m, \"redirect_uri presente\").to.not.be.null;",
+                  "  const expected = pm.variables.replaceIn(\"{{baseUrl}}\") + \"/signin-twitch\";",
+                  "  pm.expect(decodeURIComponent(m[1])).to.eql(expected);",
+                  "});",
+                  "pm.test(\"Imposta il cookie di correlazione (protezione del flusso OAuth)\", () => {",
+                  "  const cookies = pm.response.headers.filter(h => h.key.toLowerCase() === \"set-cookie\").map(h => h.value).join(\"\\n\");",
+                  "  pm.expect(cookies).to.include(\".AspNetCore.Correlation.\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Preferiti (con login)",
+      "description": "Richiede `authCookie`: il valore del cookie `.MidnightCommit.Auth` copiato dal browser (strumenti per sviluppatori → Application/Archiviazione → Cookie → http://localhost:8080) dopo il login con Twitch.",
+      "item": [
+        {
+          "name": "Utente corrente → 200",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": ".MidnightCommit.Auth={{authCookie}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Dati dell'utente\", () => {",
+                  "  const u = pm.response.json();",
+                  "  pm.expect(u.id).to.be.a(\"number\");",
+                  "  pm.expect(u.username).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aggiungi preferito → 204",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": ".MidnightCommit.Auth={{authCookie}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/favorites/{{gameId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "favorites",
+                "{{gameId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aggiungi di nuovo → 204 (idempotente)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": ".MidnightCommit.Auth={{authCookie}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/favorites/{{gameId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "favorites",
+                "{{gameId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Id dei preferiti contengono il gioco",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": ".MidnightCommit.Auth={{authCookie}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/favorites/ids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "favorites",
+                "ids"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Il gioco è nei preferiti\", () => {",
+                  "  pm.expect(pm.response.code === 200 ? pm.response.json() : []).to.include(Number(pm.variables.replaceIn(\"{{gameId}}\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lista dei preferiti con le schede",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": ".MidnightCommit.Auth={{authCookie}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/favorites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "favorites"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "const items = pm.response.code === 200 ? pm.response.json() : [];",
+                  "pm.test(\"Contiene la scheda del gioco\", () => {",
+                  "  pm.expect(items.map(g => g.id)).to.include(Number(pm.variables.replaceIn(\"{{gameId}}\")));",
+                  "});",
+                  "pm.test(\"Ogni gioco ha i campi della card\", () => {",
+                  "  for (const g of items) {",
+                  "    pm.expect(g.id, \"id\").to.be.a(\"number\");",
+                  "    pm.expect(g.name, \"name\").to.be.a(\"string\");",
+                  "    pm.expect(g, \"coverUrl\").to.have.property(\"coverUrl\");",
+                  "    pm.expect(g, \"releaseDate\").to.have.property(\"releaseDate\");",
+                  "    pm.expect(g, \"rating\").to.have.property(\"rating\");",
+                  "    pm.expect(g.genres, \"genres\").to.be.an(\"array\");",
+                  "    pm.expect(g.platforms, \"platforms\").to.be.an(\"array\");",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Gioco inesistente → 404",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": ".MidnightCommit.Auth={{authCookie}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/favorites/999999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "favorites",
+                "999999999999"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rimuovi preferito → 204",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": ".MidnightCommit.Auth={{authCookie}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/favorites/{{gameId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "favorites",
+                "{{gameId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rimuovi di nuovo → 204 (idempotente)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": ".MidnightCommit.Auth={{authCookie}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/favorites/{{gameId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "favorites",
+                "{{gameId}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Il gioco non è più nei preferiti",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Cookie",
+                "value": ".MidnightCommit.Auth={{authCookie}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/favorites/ids",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "favorites",
+                "ids"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Risponde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Il gioco non c'è più\", () => {",
+                  "  pm.expect(pm.response.code === 200 ? pm.response.json() : [-1]).to.be.an(\"array\");",
+                  "  pm.expect(pm.response.code === 200 ? pm.response.json() : []).to.not.include(Number(pm.variables.replaceIn(\"{{gameId}}\")));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Rate limit (eseguire per ultima)",
+      "description": "Ripete la stessa richiesta finché il backend risponde 429 (limite: 120 richieste al minuto per IP). Dopo, il tuo IP resta bloccato per circa un minuto.",
+      "item": [
+        {
+          "name": "Raffica fino a 429",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "me"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Azzera il contatore alla prima richiesta della raffica",
+                  "if (!pm.collectionVariables.get(\"burstCount\")) pm.collectionVariables.set(\"burstCount\", \"0\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const count = Number(pm.collectionVariables.get(\"burstCount\")) + 1;",
+                  "pm.collectionVariables.set(\"burstCount\", String(count));",
+                  "",
+                  "if (pm.response.code === 429) {",
+                  "  pm.test(`Risponde 429 dopo ${count} richieste`, () => pm.expect(count).to.be.within(2, 125));",
+                  "  pm.collectionVariables.set(\"burstCount\", \"0\");",
+                  "} else if (count < 130) {",
+                  "  postman.setNextRequest(\"Raffica fino a 429\");   // ripete questa richiesta",
+                  "} else {",
+                  "  pm.test(\"Risponde 429 entro 130 richieste\", () => pm.expect.fail(\"nessun 429 dopo 130 richieste: rate limit non attivo?\"));",
+                  "  pm.collectionVariables.set(\"burstCount\", \"0\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

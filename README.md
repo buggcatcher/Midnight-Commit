@@ -4,12 +4,6 @@ sul ![sito](https://www.igdb.com/games/free-fire) che espone le api ci sono anco
 
 ![link](https://stackblitz.com/edit/angular-tilt?file=src%2Fapp%2Fapp.component.ts) per fontend component card tilt 
 
-user managment (auth/favorites/profile customization)
-
-vista curva 3d scorrevole 6 anzichè 12
-
-preferiti e utenti
-
 i'm feeling lucky button
 
 [![RTFM](https://c.tenor.com/c4pymJx5vB8AAAAC/tenor.gif)](https://infocorner.neocities.org/README)
@@ -99,3 +93,15 @@ Endpoint nuovi (tutti sotto `/api/v1`):
 | DELETE | `/favorites/{gameId}` | Rimuove (204) |
 
 Il login con email e password non c'è ancora: lo schema è pronto (`Email` e `PasswordHash` facoltativi in `Users`).
+
+
+# TEST DELLE API (POSTMAN)
+
+Con il progetto avviato (`docker compose up -d`):
+
+```bash
+scripts/test-api.sh               # test automatici delle API (Newman in Docker)
+scripts/test-api.sh --logged-in   # anche i preferiti, con il cookie di sessione del browser
+```
+
+La collection si importa anche in Postman: dettagli in [tests/api/README.md](tests/api/README.md).

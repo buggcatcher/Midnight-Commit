@@ -25,3 +25,6 @@ secrets.json
 !.vscode/extensions.json
 .DS_Store
 Thumbs.db
+
+# Report dei test API (scripts/test-api.sh --report)
+tests/api/results/
