@@ -14,7 +14,7 @@ export function describeApiError(error: unknown): string {
     return 'Si è verificato un errore imprevisto.';
   }
   if (error.status === 0) {
-    return 'Il server non è raggiungibile. Il backend è avviato?';
+    return 'Il server non è raggiungibile. Riprova più tardi.';
   }
   if (error.status === 404) {
     return 'Contenuto non trovato.';
