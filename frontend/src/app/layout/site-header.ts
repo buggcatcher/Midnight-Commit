@@ -11,14 +11,14 @@ import { FavoritesStore } from '../core/favorites/favorites.store';
   template: `
     <header class="header">
       <div class="container header__inner">
-        <a routerLink="/" class="brand" aria-label="MidnightCommit, vai allo store">
+        <a routerLink="/" class="brand" aria-label="MidnightCommit, vai a Explore">
           <!-- Sorgente 192×192, mostrata a 32×32 CSS: resta nitida anche sugli schermi ad alta densità -->
           <img class="brand__mark" src="/android-chrome-192x192.png" width="32" height="32" alt="" />
           MidnightCommit
         </a>
 
         <nav class="nav" aria-label="Principale">
-          <a routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">Store</a>
+          <a routerLink="/" routerLinkActive="is-active" [routerLinkActiveOptions]="{ exact: true }">Explore</a>
           <a routerLink="/games" routerLinkActive="is-active">Catalogo</a>
           @if (auth.isLoggedIn()) {
             <a routerLink="/favorites" routerLinkActive="is-active">

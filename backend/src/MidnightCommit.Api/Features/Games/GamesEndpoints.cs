@@ -29,7 +29,7 @@ public static class GamesEndpoints
         // ("random" non è un numero, quindi non entra in conflitto con /games/{id}).
         games.MapGet("/random", GetRandomGame)
             .WithName("GetRandomGame")
-            .WithSummary("Un gioco a caso fra quelli più noti.");
+            .WithSummary("Un gioco random tra tutti quelli di IGDB.");
 
         // GET /api/v1/games/1942
         games.MapGet($"/{{id:{IdConstraint}}}", GetGame)

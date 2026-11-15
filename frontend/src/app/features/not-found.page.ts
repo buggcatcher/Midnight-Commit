@@ -9,7 +9,7 @@ import { RouterLink } from '@angular/router';
       <div class="state">
         <h1>404</h1>
         <p>La pagina che cerchi non esiste.</p>
-        <a class="btn btn--primary" routerLink="/">Torna allo store</a>
+        <a class="btn btn--primary" routerLink="/">Torna ad Explore</a>
       </div>
     </div>
   `,
