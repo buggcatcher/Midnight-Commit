@@ -13,7 +13,7 @@ describe('FavoritesStore', () => {
   function loggedInWith(ids: number[]): void {
     TestBed.inject(AuthService);
     store = TestBed.inject(FavoritesStore);
-    http.expectOne('/api/v1/auth/me').flush({ id: 1, username: 'dev', displayName: 'Dev', avatarUrl: null, email: null });
+    http.expectOne('/api/v1/auth/me').flush({ id: 1, UserName: 'dev', displayName: 'Dev', avatarUrl: null, email: null });
     TestBed.tick(); // esegue l'effect che reagisce al login
     http.expectOne('/api/v1/favorites/ids').flush(ids);
   }

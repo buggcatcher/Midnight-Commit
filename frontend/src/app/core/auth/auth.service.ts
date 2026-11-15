@@ -24,7 +24,7 @@ export class AuthService {
   readonly isLoggedIn = computed(() => !!this.state());
   readonly displayName = computed(() => {
     const user = this.state();
-    return user ? (user.displayName ?? user.username) : '';
+    return user ? (user.displayName ?? user.UserName) : '';
   });
 
   constructor() {

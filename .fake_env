@@ -7,7 +7,7 @@
 # --- Credenziali dell'app su https://dev.twitch.tv/console/apps ---
 Igdb__ClientId=123456789qwerty
 Igdb__ClientSecret=123456789qwerty
-ConnectionStrings__Default=Host=localhost;Port=PORT_NUMBER;Database=DB;Username=USER;Password=THE_PASSWORD
+ConnectionStrings__Default=Host=localhost;Port=PORT_NUMBER;Database=DB;UserName=USER;Password=THE_PASSWORD
 
 # --- Facoltativi -------------------------------------------------------------
 # Tipo di popolarità IGDB per la lista "Popolari ora" (1 = visite su IGDB)

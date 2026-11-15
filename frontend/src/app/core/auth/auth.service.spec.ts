@@ -21,7 +21,7 @@ describe('AuthService', () => {
   it('è "in verifica" finché /me non risponde, poi collegato', () => {
     expect(auth.ready()).toBe(false);
 
-    http.expectOne('/api/v1/auth/me').flush({ id: 7, username: 'dev', displayName: 'Dev', avatarUrl: null, email: null });
+    http.expectOne('/api/v1/auth/me').flush({ id: 7, UserName: 'dev', displayName: 'Dev', avatarUrl: null, email: null });
 
     expect(auth.ready()).toBe(true);
     expect(auth.isLoggedIn()).toBe(true);
@@ -44,7 +44,7 @@ describe('AuthService', () => {
   });
 
   it('logout chiama POST /logout e azzera l\'utente', () => {
-    http.expectOne('/api/v1/auth/me').flush({ id: 7, username: 'dev', displayName: null, avatarUrl: null, email: null });
+    http.expectOne('/api/v1/auth/me').flush({ id: 7, UserName: 'dev', displayName: null, avatarUrl: null, email: null });
 
     auth.logout();
     const req = http.expectOne('/api/v1/auth/logout');

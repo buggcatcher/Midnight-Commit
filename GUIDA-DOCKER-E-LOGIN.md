@@ -286,7 +286,7 @@ Identity** con **EF Core** e il driver PostgreSQL **Npgsql**.
 ### Altri provider
 
 Ogni provider aggiunge un pulsante e un blocco di configurazione. Un utente può collegare più provider al
-**stesso account**: Identity salva ogni accesso esterno nella tabella `AspNetUserLogins` (provider + id esterno →
+**stesso account**: Identity salva ogni accesso esterno nella tabella `AspNetExternalLogins` (provider + id esterno →
 utente), quindi libreria e wishlist restano le stesse qualunque sia il modo in cui si entra.
 
 | Provider | Pacchetto | Note |

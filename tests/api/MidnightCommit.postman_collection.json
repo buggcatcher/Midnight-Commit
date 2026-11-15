@@ -1399,7 +1399,7 @@
                   "pm.test(\"Dati dell'utente\", () => {",
                   "  const u = pm.response.json();",
                   "  pm.expect(u.id).to.be.a(\"number\");",
-                  "  pm.expect(u.username).to.be.a(\"string\");",
+                  "  pm.expect(u.UserName).to.be.a(\"string\");",
                   "});"
                 ]
               }

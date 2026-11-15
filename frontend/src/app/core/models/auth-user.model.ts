@@ -5,7 +5,7 @@
 export interface AuthUser {
   id: number;
   /** Nome univoco (per Twitch: il login, minuscolo). */
-  username: string;
+  UserName: string;
   /** Nome da mostrare (per Twitch: con le maiuscole). Può mancare. */
   displayName: string | null;
   avatarUrl: string | null;

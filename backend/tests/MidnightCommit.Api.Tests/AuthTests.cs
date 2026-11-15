@@ -72,12 +72,12 @@ public class AuthTests
     [InlineData("  nome_con_spazi ", "nome_con_spazi")]
     [InlineData("ä!?", "utente")]
     [InlineData("", "utente")]
-    public void SanitizeUsername_KeepsLowercaseAsciiAndUnderscore(string login, string expected) =>
-        Assert.Equal(expected, UserAccounts.SanitizeUsername(login));
+    public void SanitizeUserName_KeepsLowercaseAsciiAndUnderscore(string login, string expected) =>
+        Assert.Equal(expected, UserAccounts.SanitizeUserName(login));
 
     [Fact]
-    public void SanitizeUsername_CapsLengthAt50() =>
-        Assert.Equal(50, UserAccounts.SanitizeUsername(new string('a', 80)).Length);
+    public void SanitizeUserName_CapsLengthAt50() =>
+        Assert.Equal(50, UserAccounts.SanitizeUserName(new string('a', 80)).Length);
 
     [Theory]
     [InlineData(" Dev@Example.COM ", "dev@example.com")]
@@ -90,7 +90,7 @@ public class AuthTests
     [Fact]
     public void CreatePrincipal_RoundTripsUserId()
     {
-        var principal = AuthSetup.CreatePrincipal(new User { Id = 42, Username = "twitchdev" });
+        var principal = AuthSetup.CreatePrincipal(new User { Id = 42, UserName = "twitchdev" });
 
         Assert.Equal(42, principal.GetUserId());
         Assert.Equal("twitchdev", principal.Identity!.Name);
