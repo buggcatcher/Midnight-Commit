@@ -116,6 +116,51 @@ public class GameCatalogServiceTests
         Assert.Contains("id = (30,99)", _igdb.Calls[1].Query);
     }
 
+    [Fact]
+    public async Task GetRandomAsync_CountsOnceThenPicksRandomOffsetAmongAllGames()
+    {
+        _igdb.CountedGames = new IgdbPage<Game>([], TotalCount: 250_000);
+        _igdb.Games = [Game(42)];
+
+        var first = await _service.GetRandomAsync(excludeId: null, CancellationToken.None);
+        var second = await _service.GetRandomAsync(excludeId: null, CancellationToken.None);
+
+        Assert.Equal(42, first!.Id);
+        Assert.Equal(42, second!.Id);
+
+        // Conteggio una volta sola (in cache), poi una query per estrazione.
+        var countQueries = _igdb.Calls.Where(c => c.Query.StartsWith("fields id;")).ToList();
+        Assert.Single(countQueries);
+        var picks = _igdb.Calls.Except(countQueries).Select(c => c.Query).ToList();
+        Assert.Equal(2, picks.Count);
+        foreach (var query in picks)
+        {
+            Assert.Contains("cover != null", query);
+            Assert.Contains("sort id asc;", query);
+            var offset = int.Parse(System.Text.RegularExpressions.Regex.Match(query, @"offset (\d+);").Groups[1].Value);
+            Assert.InRange(offset, 0, 249_999);
+        }
+    }
+
+    [Fact]
+    public async Task GetRandomAsync_RetriesWhenItDrawsTheExcludedGame()
+    {
+        _igdb.CountedGames = new IgdbPage<Game>([], TotalCount: 1000);
+        _igdb.Games = [Game(7)]; // estrae sempre il 7, che è quello da escludere
+
+        var game = await _service.GetRandomAsync(excludeId: 7, CancellationToken.None);
+
+        Assert.Equal(7, game!.Id); // dopo 3 tentativi restituisce comunque un gioco
+        Assert.Equal(1 + 3, _igdb.Calls.Count); // conteggio + 3 estrazioni
+    }
+
+    [Fact]
+    public async Task GetRandomAsync_ReturnsNullWhenThereAreNoGames()
+    {
+        _igdb.CountedGames = new IgdbPage<Game>([], TotalCount: 0);
+        Assert.Null(await _service.GetRandomAsync(excludeId: null, CancellationToken.None));
+    }
+
     private static Game Game(long id) => new() { Id = id, Name = $"Game {id}" };
 
     private static PopularityPrimitive Primitive(long gameId) => new() { GameId = gameId, Value = 1 };
@@ -130,8 +175,17 @@ public class GameCatalogServiceTests
         public Task<IReadOnlyList<T>> QueryAsync<T>(string endpoint, string query, CancellationToken cancellationToken)
         {
             Calls.Add((endpoint, query));
-            object result = typeof(T) == typeof(PopularityPrimitive) ? Primitives : Games;
-            return Task.FromResult((IReadOnlyList<T>)result);
+            if (typeof(T) == typeof(PopularityPrimitive))
+            {
+                return Task.FromResult((IReadOnlyList<T>)Primitives);
+            }
+
+            // Come IGDB: "where id = N;" restituisce solo quel gioco.
+            var single = System.Text.RegularExpressions.Regex.Match(query, @"where id = (\d+);");
+            IReadOnlyList<Game> games = single.Success
+                ? Games.Where(g => g.Id == long.Parse(single.Groups[1].Value)).ToArray()
+                : Games;
+            return Task.FromResult((IReadOnlyList<T>)games);
         }
 
         public Task<IgdbPage<T>> QueryWithCountAsync<T>(string endpoint, string query, CancellationToken cancellationToken)

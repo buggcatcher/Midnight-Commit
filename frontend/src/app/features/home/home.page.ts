@@ -7,10 +7,11 @@ import { GameSummary } from '../../core/models/game.models';
 import { GameShelf } from '../../shared/ui/game-shelf';
 import { FALLBACK_IMAGE, ImgFallback } from '../../shared/ui/img-fallback';
 import { RatingBadge } from '../../shared/ui/rating-badge';
+import { LuckySection } from './lucky-section';
 
 @Component({
   selector: 'app-home-page',
-  imports: [GameShelf, RatingBadge, RouterLink, ImgFallback],
+  imports: [GameShelf, RatingBadge, RouterLink, ImgFallback, LuckySection],
   templateUrl: './home.page.html',
   styleUrl: './home.page.css',
 })

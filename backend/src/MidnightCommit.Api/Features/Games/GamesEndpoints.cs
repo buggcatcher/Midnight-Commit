@@ -24,6 +24,12 @@ public static class GamesEndpoints
             .WithName("GetGameList")
             .WithSummary("Liste curate per la home: popular, top-rated, upcoming, new-releases.");
 
+        // GET /api/v1/games/random?exclude=1942 → un gioco a caso, diverso da "exclude"
+        // ("random" non è un numero, quindi non entra in conflitto con /games/{id}).
+        games.MapGet("/random", GetRandomGame)
+            .WithName("GetRandomGame")
+            .WithSummary("Un gioco a caso fra quelli più noti.");
+
         // GET /api/v1/games/1942
         games.MapGet("/{id:long:min(1)}", GetGame)
             .WithName("GetGame")
@@ -79,4 +85,14 @@ public static class GamesEndpoints
     internal static async Task<Ok<IReadOnlyList<LookupDto>>> GetPlatforms(
         IGameCatalogService catalog, CancellationToken cancellationToken) =>
         TypedResults.Ok(await catalog.GetPlatformsAsync(cancellationToken));
+
+    internal static async Task<Results<Ok<GameDetailDto>, NotFound>> GetRandomGame(
+        long? exclude, HttpContext http, IGameCatalogService catalog, CancellationToken cancellationToken)
+    {
+        // Ogni chiamata deve dare un risultato nuovo: niente cache nel browser o nei proxy.
+        http.Response.Headers.CacheControl = "no-store";
+        return await catalog.GetRandomAsync(exclude, cancellationToken) is { } game
+            ? TypedResults.Ok(game)
+            : TypedResults.NotFound();
+    }
 }
