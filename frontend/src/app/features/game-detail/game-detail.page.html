@@ -160,7 +160,7 @@
                       [attr.aria-label]="hostOf(url)"
                       [title]="hostOf(url)"
                     >
-                      <span aria-hidden="true">{{ iconOf(url) }}</span>
+                      <img class="link-icon__image" [src]="iconOf(url)" alt="" aria-hidden="true" (error)="iconFallback($event)" />
                     </a>
                   </li>
                 }

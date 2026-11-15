@@ -77,16 +77,18 @@ export class GameDetailPage {
   }
 
   protected iconOf(url: string): string {
-    const host = this.hostOf(url);
+    try {
+      const host = new URL(url).hostname;
+      return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+    } catch {
+      return '/favicon.ico';
+    }
+  }
 
-    if (host.includes('instagram')) return '◎';
-    if (host.includes('telegram')) return '➤';
-    if (host.includes('youtube')) return '▶';
-    if (host.includes('twitter') || host.includes('x.com')) return '𝕏';
-    if (host.includes('facebook')) return 'f';
-    if (host.includes('discord')) return '☯';
-
-    return '↗';
+  protected iconFallback(event: Event): void {
+    const image = event.target as HTMLImageElement;
+    image.onerror = null;
+    image.src = '/favicon.ico';
   }
 
   protected openScreenshot(shot: Screenshot): void {

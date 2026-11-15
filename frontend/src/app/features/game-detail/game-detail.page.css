@@ -151,9 +151,12 @@
   height: 2.25rem;
   border: 1px solid var(--border);
   border-radius: 50%;
-  font-size: 1.25rem;
-  font-weight: 700;
   text-decoration: none;
+}
+
+.link-icon__image {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .link-icon:hover,
