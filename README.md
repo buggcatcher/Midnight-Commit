@@ -23,11 +23,11 @@ Game Explorer: frontend Angular servito da NGINX, backend ASP.NET Core (Minimal 
 
 ## 🚀 Avvio
 
-Struttura della consegna: i file `.env` stanno **fuori** dalla repo, accanto ad essa.
+Creare i file `.env`
 
 ```bash
-env-compose/.env ---> Midnight-Commit/.env
-env-backend/.env ---> Midnight-Commit/backend/.env
+.env ---> Midnight-Commit/
+.env ---> Midnight-Commit/backend/
 ```
 
 Da dentro `Midnight-Commit/`:

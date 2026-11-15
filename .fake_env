@@ -1,36 +1,42 @@
 # =============================================================================
-# - il doppio underscore "__" separa le sezioni: Igdb__ClientId = Igdb:ClientId
-# - una variabile già definita nell'ambiente (terminale, Docker, CI) ha la precedenza sul file
-# - un valore vuoto equivale a "non impostato"
+# MODELLO DEI DUE FILE .env  (questo file è solo un esempio: i valori sono finti)
+#
+# Il progetto legge DUE file .env, esclusi da Git:
+#
+#   1) Midnight-Commit/.env           → letto da docker compose  → PARTE 1
+#   2) Midnight-Commit/backend/.env   → letto dal backend .NET   → PARTE 2
+#
+# Copia ciascuna parte nel file giusto e sostituisci i valori fra < >.
+# Nella consegna i due file sono già pronti in env-compose/ e env-backend/.
 # =============================================================================
 
-# --- Credenziali dell'app su https://dev.twitch.tv/console/apps ---
-Igdb__ClientId=123456789qwerty
-Igdb__ClientSecret=123456789qwerty
-ConnectionStrings__Default=Host=localhost;Port=PORT_NUMBER;Database=DB;UserName=USER;Password=THE_PASSWORD
 
-# --- Facoltativi -------------------------------------------------------------
-# Tipo di popolarità IGDB per la lista "Popolari ora" (1 = visite su IGDB)
-Igdb__PopularityTypeId=1
+# =============================================================================
+# PARTE 1  →  Midnight-Commit/.env
+# Utente, password e nome del database PostgreSQL.
+# docker compose li usa per creare il database e per costruire la stringa di
+# connessione del backend: non vanno ripetuti in backend/.env.
+# =============================================================================
+POSTGRES_USER=<utente>
+POSTGRES_PASSWORD=<password>
+POSTGRES_DB=<nome_database>
 
-# Origini ammesse dal CORS (in sviluppo il proxy di Angular non ne ha bisogno)
-Cors__AllowedOrigins__0=http://localhost:4321
 
-# --- Login con Twitch ------------------------------------------
-# Vuoti = si usano Igdb__ClientId/ClientSecret, cioè la stessa app Twitch.
-# Nella console di Twitch, alla voce "OAuth Redirect URLs" dell'app, vanno aggiunti:
-#   http://localhost:4200/signin-twitch   (sviluppo: ng serve + dotnet run)
-#   http://localhost:8080/signin-twitch   (docker compose)
-# Auth__Twitch__ClientId=
-# Auth__Twitch__ClientSecret=
+# =============================================================================
+# PARTE 2  →  Midnight-Commit/backend/.env
+# Credenziali dell'app registrata su https://dev.twitch.tv/console/apps
+# (IGDB usa gli account Twitch). Le stesse credenziali servono anche al login.
+# =============================================================================
+Igdb__ClientId=<client_id>
+Igdb__ClientSecret=<client_secret>
 
-# --- Postgress ------------------------------------------
-POSTGRES_USER=midnight
-POSTGRES_PASSWORD=change-me
-POSTGRES_DB=midnightcommit
+
+
+
+
+
 
 # --- fun fact -------------------------------------------------------------
 # tipicamente .NET defaulta i secrets in:
 # Linux e macOS: ~/.microsoft/usersecrets/<UserSecretsId>/secrets.json
 # Windows: %APPDATA%\Microsoft\UserSecrets\secrets.json
-
