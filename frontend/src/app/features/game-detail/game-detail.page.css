@@ -170,7 +170,9 @@
 }
 
 .lightbox {
+  position: relative;
   max-width: min(95vw, 1400px);
+  touch-action: pan-y;
   padding: 0;
   border: 0;
   background: transparent;
@@ -182,7 +184,9 @@
 
 .lightbox img {
   max-height: 85vh;
+  max-width: 90vw;
   width: auto;
+  display: block;
   border-radius: var(--radius-sm);
 }
 
@@ -190,6 +194,52 @@
   position: absolute;
   top: 0.5rem;
   right: 0.5rem;
+}
+
+.lightbox__nav {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 1px solid rgb(255 255 255 / 28%);
+  border-radius: 50%;
+  color: #fff;
+  background: rgb(0 0 0 / 45%);
+  cursor: pointer;
+  z-index: 1;
+}
+
+.lightbox__nav:hover,
+.lightbox__nav:focus-visible {
+  background: rgb(0 0 0 / 72%);
+}
+
+.lightbox__nav svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.lightbox__nav--prev {
+  left: 0.75rem;
+}
+
+.lightbox__nav--next {
+  right: 0.75rem;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .lightbox__nav {
+    display: none;
+  }
 }
 
 .loading-hero {

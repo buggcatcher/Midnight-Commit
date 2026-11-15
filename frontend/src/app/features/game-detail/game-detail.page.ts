@@ -48,6 +48,8 @@ export class GameDetailPage {
   });
   protected readonly lightbox = signal<Screenshot | null>(null);
   private readonly dialog = viewChild<ElementRef<HTMLDialogElement>>('lightboxDialog');
+  private screenshotIndex = 0;
+  private touchStartX: number | null = null;
 
   /**
    * Angular blocca per sicurezza gli URL dinamici negli iframe. Lo sblocchiamo solo per
@@ -91,13 +93,39 @@ export class GameDetailPage {
     image.src = '/favicon.ico';
   }
 
-  protected openScreenshot(shot: Screenshot): void {
+  protected openScreenshot(shot: Screenshot, index: number): void {
+    this.screenshotIndex = index;
     this.lightbox.set(shot);
     this.dialog()?.nativeElement.showModal();
+  }
+
+  protected navigateScreenshot(delta: number): void {
+    const screenshots = this.game.hasValue() ? this.game.value().screenshots : [];
+    if (!screenshots.length) return;
+
+    this.screenshotIndex = (this.screenshotIndex + delta + screenshots.length) % screenshots.length;
+    this.lightbox.set(screenshots[this.screenshotIndex]);
+  }
+
+  protected onLightboxTouchStart(event: TouchEvent): void {
+    this.touchStartX = event.changedTouches[0]?.clientX ?? null;
+  }
+
+  protected onLightboxTouchEnd(event: TouchEvent): void {
+    if (this.touchStartX === null) return;
+    const endX = event.changedTouches[0]?.clientX;
+    const deltaX = endX === undefined ? 0 : endX - this.touchStartX;
+    this.touchStartX = null;
+    if (Math.abs(deltaX) >= 50) this.navigateScreenshot(deltaX < 0 ? 1 : -1);
+  }
+
+  protected onLightboxClick(event: MouseEvent): void {
+    if (event.target === event.currentTarget) this.closeScreenshot();
   }
 
   protected closeScreenshot(): void {
     this.dialog()?.nativeElement.close();
     this.lightbox.set(null);
+    this.touchStartX = null;
   }
 }

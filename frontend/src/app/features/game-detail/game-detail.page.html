@@ -86,7 +86,7 @@
           <ul class="shots" role="list">
             @for (shot of g.screenshots; track shot.fullUrl; let i = $index) {
               <li>
-                <button type="button" class="shot" (click)="openScreenshot(shot)">
+                <button type="button" class="shot" (click)="openScreenshot(shot, i)">
                   <img appFallback [src]="shot.thumbnailUrl" [alt]="'Screenshot ' + (i + 1) + ' di ' + g.name" loading="lazy" />
                 </button>
               </li>
@@ -181,9 +181,28 @@
     </div>
   }
 
-  <dialog #lightboxDialog class="lightbox" (close)="lightbox.set(null)" (click)="closeScreenshot()">
+  <dialog
+    #lightboxDialog
+    class="lightbox"
+    (close)="lightbox.set(null)"
+    (click)="onLightboxClick($event)"
+    (touchstart)="onLightboxTouchStart($event)"
+    (touchend)="onLightboxTouchEnd($event)"
+    (keydown.arrowleft)="navigateScreenshot(-1)"
+    (keydown.arrowright)="navigateScreenshot(1)"
+  >
     @if (lightbox(); as shot) {
+      @if (g.screenshots.length > 1) {
+        <button type="button" class="lightbox__nav lightbox__nav--prev" (click)="navigateScreenshot(-1)" aria-label="Screenshot precedente">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7" /></svg>
+        </button>
+      }
       <img appFallback [src]="shot.fullUrl" [alt]="'Screenshot di ' + g.name" />
+      @if (g.screenshots.length > 1) {
+        <button type="button" class="lightbox__nav lightbox__nav--next" (click)="navigateScreenshot(1)" aria-label="Screenshot successivo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7" /></svg>
+        </button>
+      }
     }
     <button type="button" class="btn lightbox__close" (click)="closeScreenshot()" aria-label="Chiudi">✕</button>
   </dialog>
