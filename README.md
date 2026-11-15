@@ -9,9 +9,10 @@
 
 Game Explorer: frontend Angular servito da NGINX, backend ASP.NET Core (Minimal API) che interroga IGDB al posto del browser, PostgreSQL per utenti e preferiti.
 
-| | |
-|:---:|:---:|
-| ![1](screenshots/midnightv2_1.png) | ![2](screenshots/midnightv2_2.png) |
+<p align="center">
+  <a href="screenshots/midnightv2_1.png"><img src="screenshots/midnightv2_1.png" alt="1" width="49%"></a>
+  <a href="screenshots/midnightv2_2.png"><img src="screenshots/midnightv2_2.png" alt="2" width="49%"></a>
+</p>
 
 ## ✨ Features
 
@@ -27,12 +28,8 @@ Game Explorer: frontend Angular servito da NGINX, backend ASP.NET Core (Minimal 
 
 ## 🚀 Avvio
 
-Creare i file `.env`
 
-```bash
-.env ---> Midnight-Commit/
-.env ---> Midnight-Commit/backend/
-```
+Creare i file `.env` come indicato in `.fake_env`.
 
 Da dentro `Midnight-Commit/`:
 ```bash
