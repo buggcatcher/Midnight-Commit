@@ -1,118 +1,68 @@
-### yo
-### 
-### come avviare:
-### 
+# 🎮 MidnightCommit
 
-sudo docker compose up -d --build --wait \                                                                                                                                            
-  && echo "Vai al sito: http://localhost:8080"
+![.NET](https://img.shields.io/badge/.NET-10-512BD4?style=flat&logo=dotnet&logoColor=white)
+![Angular](https://img.shields.io/badge/Angular-21-DD0031?style=flat&logo=angular&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat&logo=postgresql&logoColor=white)
+![NGINX](https://img.shields.io/badge/NGINX-alpine-009639?style=flat&logo=nginx&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker_Compose-2496ED?style=flat&logo=docker&logoColor=white)
+![IGDB](https://img.shields.io/badge/IGDB-API-9147FF?style=flat&logo=twitch&logoColor=white)
 
-### check servizi
-sudo docker compose ps --format "table {{.Service}}\t{{.Status}}" 
+Game Explorer: frontend Angular servito da NGINX, backend ASP.NET Core (Minimal API) che interroga IGDB al posto del browser, PostgreSQL per utenti e preferiti.
 
+## ✨ Features
 
+- 🕹️ **Catalogo da IGDB** - Ricerca per nome, filtri per genere e piattaforma, ordinamento e paginazione.
+- 🔥 **Liste in evidenza** - Giochi popolari, più votati e in uscita nella home.
+- 📄 **Dettaglio del gioco** - Descrizione, voto, generi, piattaforme e galleria di screenshot con lightbox.
+- 🎲 **Mi sento fortunato** - Un gioco scelto a caso fra tutto il catalogo IGDB, non solo fra i più noti.
+- 🔐 **Login con Twitch** - OAuth 2.0; la sessione è un cookie `HttpOnly`, `SameSite=Lax`, firmato con chiavi salvate su volume.
+- ⭐ **Preferiti** - Salvati su PostgreSQL per utente; aggiunta e rimozione ottimistiche e idempotenti (`PUT` / `DELETE`).
+- 🛡️ **Backend come intermediario** - Le credenziali IGDB non arrivano mai al browser; il backend aggiunge cache, rate limit per IP (`429`) ed errori in formato Problem Details.
+- 🐳 **Containerizzato** - `db`, `backend` e `frontend` con healthcheck: ogni servizio parte quando quello da cui dipende è pronto.
+- 🧪 **Test** - xUnit (backend), Vitest (frontend), Postman/Newman (API end-to-end).
 
-sul ![sito](https://www.igdb.com/games/free-fire) che espone le api ci sono ancora dati che non abbiamo preso/utilizzato, info su docs/ENDPOINTS.md
+## 🚀 Avvio
 
-![link](https://stackblitz.com/edit/angular-tilt?file=src%2Fapp%2Fapp.component.ts) per fontend component card tilt 
-
-i'm feeling lucky button
-
-[![RTFM](https://c.tenor.com/c4pymJx5vB8AAAAC/tenor.gif)](https://infocorner.neocities.org/README)
-
-PER C4P0:
-Ho aggiunto un file nel tuo src/app/core/models chiamato auth-user.models.ts dove c'e la struttura per i dati del user. Per utilizzarlo importalo come:
-import { AuthUser } from 'src/app/core/models/auth-user.model';
-se non funziona modifica il path
-poi per utilizzarlo claude dice:
-How it’s used
-
-An interface in TypeScript only exists at compile time. It produces no JavaScript and doesn’t validate anything at runtime. It just tells TypeScript, and your editor, what shape the data has, so you get autocomplete and errors if you mistype a field. For example, in the auth service:
-
-ts
-this.http.get<AuthUser>('/api/v1/auth/me')
-
-The <AuthUser> says “the response will look like this”. The real data still comes from the backend, so the interface must match the DTO your C# endpoint returns. Names are camelCase on the frontend because ASP.NET serializes Username as username in JSON by default.
-
-buona fortuna :)
-
-
-# COME FAR FUNZIONARE USER:
-1. cp .env.example .env (il file dove c'e user, db e password). Scegli la tua password e username e poi:
-2. cd backend/src/MidnightCommit.Api
-dotnet user-secrets init
-dotnet user-secrets set "ConnectionStrings:Default" "Host=localhost;Port=5432;Database=midnightcommit;Username=midnight;Password=THE_PASSWORD"
-con questi commandi (ovviamente cambia THE_PASSWORD col tuo password) salvi il tuo user nei segreti
-
-i terminal:
-## 1. Database
-sudo docker compose up -d db
-
-## 2. Backend with hot reload (applies migrations on start if you added Migrate())
-cd backend/src/MidnightCommit.Api
-dotnet watch run
-
-## 3. Frontend
-cd frontend
-npm start
-
-## 4. Full stack
-sudo docker compose up --build
-
-poi apri http://localhost:8080
-
-
-# Database commands
-
-## After changing entities: create a migration, then restart the backend (or run update)
-cd backend/src/MidnightCommit.Api
-dotnet ef migrations add WhatChanged
-dotnet ef database update
-
-## Look inside the database
-sudo docker compose exec db psql -U midnight -d midnightcommit -c '\dt'
-
-## Wipe the database and start fresh (deletes all data)
-sudo docker compose down -v
-sudo docker compose up -d db
-
-Rules:
-
-.env and backend/.env are never committed. Only the .example and .template files are.
-Always commit the Migrations/ folder. If two people create a migration at the same time, one must dotnet ef migrations remove and recreate it after pulling.
-password authentication failed means the volume holds an old password: run down -v.
-
-# LOGIN CON TWITCH E PREFERITI
-
-1. Su https://dev.twitch.tv/console/apps apri l'app che usi già per IGDB → **Manage** → **OAuth Redirect URLs** e aggiungi:
-   - `http://localhost:4200/signin-twitch` (sviluppo: `npm start` + `dotnet watch run`)
-   - `http://localhost:8080/signin-twitch` (docker compose)
-2. Nient'altro da configurare: il login usa le stesse `Igdb__ClientId` / `Igdb__ClientSecret` di `backend/.env`.
-   Per usare un'altra app Twitch: `Auth__Twitch__ClientId` e `Auth__Twitch__ClientSecret` (vedi `.fake_env`).
-3. La migrazione `AddExternalLogins` viene applicata all'avvio del backend. Per controllare che il modello
-   e le migrazioni coincidano: `cd backend/src/MidnightCommit.Api && dotnet ef migrations has-pending-model-changes`.
-
-Endpoint nuovi (tutti sotto `/api/v1`):
-
-| Metodo | Percorso | Cosa fa |
-|---|---|---|
-| GET | `/auth/login/twitch?returnUrl=/games/1942` | Avvia il login (redirect a Twitch), poi torna a `returnUrl` |
-| GET | `/auth/me` | Utente collegato, o 401 |
-| POST | `/auth/logout` | Chiude la sessione (204) |
-| GET | `/favorites` | Schede dei giochi preferiti, dal più recente (401 senza login) |
-| GET | `/favorites/ids` | Solo gli id dei preferiti |
-| PUT | `/favorites/{gameId}` | Aggiunge (204; 404 se il gioco non esiste su IGDB) |
-| DELETE | `/favorites/{gameId}` | Rimuove (204) |
-
-Il login con email e password non c'è ancora: lo schema è pronto (`Email` e `PasswordHash` facoltativi in `Users`).
-
-
-# TEST DELLE API (POSTMAN)
-
-Con il progetto avviato (`docker compose up -d`):
+Struttura della consegna: i file `.env` stanno **fuori** dalla repo, accanto ad essa.
 
 ```bash
-scripts/test-api.sh               # test automatici delle API (Newman in Docker)
-scripts/test-api.sh --logged-in   # anche i preferiti, con il cookie di sessione del browser
+env-compose/.env ---> Midnight-Commit/.env
+env-backend/.env ---> Midnight-Commit/backend/.env
 ```
 
-La collection si importa anche in Postman: dettagli in [tests/api/README.md](tests/api/README.md).
+Da dentro `Midnight-Commit/`:
+```bash
+sudo docker compose up -d --build --wait && echo "→ http://localhost:8080"
+```
+
+## 🧰 Comandi
+
+```bash
+sudo systemctl start docker                            # se il demone non già attivo
+sudo docker compose up -d --build --wait               # avvio / ricostruzione
+sudo docker compose ps                                 # stato e healthcheck
+sudo docker compose logs -f backend                    # log del backend
+sudo docker compose down                               # stop (i dati restano)
+sudo docker compose down -v                            # stop e cancella database e chiavi dei cookie
+
+./scripts/test-api.sh                                  # test delle API con Newman
+./scripts/test-api.sh --logged-in                      # anche i preferiti (chiede il cookie di sessione)
+
+sudo docker compose exec db psql -U <POSTGRES_USER> -d <POSTGRES_DB>
+    \dt                                                -- lista tabelle
+    \d "Favorites"                                     -- colonne di una tabella
+    SELECT "Id", "UserName", "DisplayName", "CreatedAt" FROM "Users";
+    SELECT * FROM "ExternalLogins";
+    SELECT "UserId", "IgdbGameId", "AddedAt" FROM "Favorites" ORDER BY "AddedAt" DESC LIMIT 10;
+```
+
+## 🗂️ Struttura
+
+```
+backend/     ASP.NET Core 10: API, accesso a IGDB, login, EF Core + migrazioni
+frontend/    Angular 21 + configurazione NGINX
+tests/api/   collection Postman
+scripts/     test-api.sh (Newman in Docker)
+docs/        guida all'architettura
+.fake_env    modello commentato di tutte le variabili
+```
