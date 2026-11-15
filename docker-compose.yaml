@@ -1,22 +1,27 @@
 services:
   db:
     image: postgres:16
+    restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     ports:
-      - "127.0.0.1:5432:5432"        # lets you run migrations and use DBeaver from your PC
+      - "127.0.0.1:5432:5432"        # DBeaver e migrazioni
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      # -h 127.0.0.1: passa dalla rete, quindi ignora il server temporaneo dell'inizializzazione.
+      # $$: la variabile la legge il container, non Compose.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10
+      start_period: 10s
 
   backend:
     build: ./backend
+    restart: unless-stopped          # se cade (es. database non raggiungibile), riparte da solo
     env_file:
       - ./backend/.env
     environment:
@@ -31,13 +36,27 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"] # /health risponde solo dopo le migrazioni (girano prima di app.Run in Program.cs)
+
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 30s              # tempo per avvio e migrazioni: i fallimenti qui non contano
 
   frontend:
     build: ./frontend
+    restart: unless-stopped
     ports:
       - "8080:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy   # nginx parte solo quando l'API risponde: niente 502 iniziali
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"] #su Alpine localhost può risolversi in IPv6, dove nginx non ascolta
+      interval: 10s
+      timeout: 3s
+      retries: 3
 
 volumes:
   pgdata:
