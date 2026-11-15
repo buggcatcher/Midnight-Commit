@@ -1,24 +1,16 @@
+using Microsoft.AspNetCore.Identity;
+
 namespace MidnightCommit.Api.Data;
 
 /// <summary>
-/// Utente dell'applicazione. Può entrare con un provider esterno (Twitch, in futuro Google…)
-/// e/o, in futuro, con email e password: per questo Email e PasswordHash sono facoltativi.
+/// Utente dell'applicazione. Eredita da IdentityUser<int>, che fornisce già:
+/// Id, UserName, Email, PasswordHash, EmailConfirmed, SecurityStamp e i campi del lockout.
+/// Gli utenti Twitch hanno PasswordHash nullo; gli utenti locali hanno la password.
 /// </summary>
-public class User
+public class User : IdentityUser<int>
 {
-    public int Id { get; set; }
-
-    /// <summary>Nome univoco e stabile (per Twitch: il login, minuscolo).</summary>
-    public string Username { get; set; } = "";
-
     /// <summary>Nome mostrato nell'interfaccia (per Twitch: display_name, con le maiuscole).</summary>
     public string? DisplayName { get; set; }
-
-    /// <summary>Null per gli utenti che non l'hanno fornita. Univoca quando presente.</summary>
-    public string? Email { get; set; }
-
-    /// <summary>Null per gli utenti che entrano solo con un provider esterno.</summary>
-    public string? PasswordHash { get; set; }
 
     public string? AvatarUrl { get; set; }
 

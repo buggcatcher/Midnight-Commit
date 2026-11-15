@@ -67,7 +67,7 @@ namespace MidnightCommit.Api.Migrations
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text");
 
-                    b.Property<string>("Username")
+                    b.Property<string>("UserName")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("character varying(50)");
@@ -77,7 +77,7 @@ namespace MidnightCommit.Api.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.HasIndex("Username")
+                    b.HasIndex("UserName")
                         .IsUnique();
 
                     b.ToTable("Users");
@@ -103,7 +103,7 @@ namespace MidnightCommit.Api.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserLogins");
+                    b.ToTable("ExternalLogins");
                 });
 
             modelBuilder.Entity("MidnightCommit.Api.Data.Favorite", b =>

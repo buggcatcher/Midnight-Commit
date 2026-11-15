@@ -7,7 +7,7 @@ namespace MidnightCommit.Api.Features.Auth;
 /// <summary>Trova o crea l'utente collegato a un account esterno.</summary>
 public sealed class UserAccounts(AppDbContext db, TimeProvider timeProvider)
 {
-    internal const int UsernameMaxLength = 50;
+    internal const int UserNameMaxLength = 50;
     internal const int DisplayNameMaxLength = 50;
     internal const int AvatarUrlMaxLength = 512;
     internal const int EmailMaxLength = 255;
@@ -20,7 +20,7 @@ public sealed class UserAccounts(AppDbContext db, TimeProvider timeProvider)
     /// </summary>
     public async Task<User> SignInExternalAsync(ExternalProfile profile, CancellationToken cancellationToken)
     {
-        var existing = await db.UserLogins
+        var existing = await db.ExternalLogins
             .Where(l => l.Provider == profile.Provider && l.ProviderKey == profile.ProviderKey)
             .Select(l => l.User)
             .SingleOrDefaultAsync(cancellationToken);
@@ -42,7 +42,7 @@ public sealed class UserAccounts(AppDbContext db, TimeProvider timeProvider)
 
         var user = new User
         {
-            Username = await UniqueUsernameAsync(profile.Login, cancellationToken),
+            UserName = await UniqueUserNameAsync(profile.Login, cancellationToken),
             DisplayName = Truncate(profile.DisplayName, DisplayNameMaxLength),
             Email = email,
             AvatarUrl = FitsOrNull(profile.AvatarUrl, AvatarUrlMaxLength),
@@ -62,25 +62,25 @@ public sealed class UserAccounts(AppDbContext db, TimeProvider timeProvider)
         db.Users.AnyAsync(u => u.Id == userId, cancellationToken);
 
     /// <summary>Il login di Twitch è univoco su Twitch, ma potrebbe essere già preso da un utente locale.</summary>
-    private async Task<string> UniqueUsernameAsync(string login, CancellationToken cancellationToken)
+    private async Task<string> UniqueUserNameAsync(string login, CancellationToken cancellationToken)
     {
-        var baseName = SanitizeUsername(login);
+        var baseName = SanitizeUserName(login);
         var candidate = baseName;
-        for (var suffix = 2; await db.Users.AnyAsync(u => u.Username == candidate, cancellationToken); suffix++)
+        for (var suffix = 2; await db.Users.AnyAsync(u => u.UserName == candidate, cancellationToken); suffix++)
         {
             var tail = $"_{suffix}";
-            candidate = baseName[..Math.Min(baseName.Length, UsernameMaxLength - tail.Length)] + tail;
+            candidate = baseName[..Math.Min(baseName.Length, UserNameMaxLength - tail.Length)] + tail;
         }
         return candidate;
     }
 
     /// <summary>Minuscolo, solo lettere/cifre ASCII e "_", al massimo 50 caratteri; mai vuoto.</summary>
-    internal static string SanitizeUsername(string login)
+    internal static string SanitizeUserName(string login)
     {
-        var sb = new StringBuilder(Math.Min(login.Length, UsernameMaxLength));
+        var sb = new StringBuilder(Math.Min(login.Length, UserNameMaxLength));
         foreach (var c in login.Trim().ToLowerInvariant())
         {
-            if (sb.Length == UsernameMaxLength)
+            if (sb.Length == UserNameMaxLength)
             {
                 break;
             }

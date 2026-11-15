@@ -9,7 +9,7 @@ namespace MidnightCommit.Api.Migrations
     /// Login con provider esterni (Twitch):
     /// - Email e PasswordHash diventano facoltativi (un utente Twitch non ha password);
     /// - Users ottiene DisplayName e AvatarUrl;
-    /// - nuova tabella UserLogins: (Provider, ProviderKey) → utente.
+    /// - nuova tabella ExternalLogins: (Provider, ProviderKey) → utente.
     /// </summary>
     public partial class AddExternalLogins : Migration
     {
@@ -49,7 +49,7 @@ namespace MidnightCommit.Api.Migrations
                 nullable: true);
 
             migrationBuilder.CreateTable(
-                name: "UserLogins",
+                name: "ExternalLogins",
                 columns: table => new
                 {
                     Provider = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
@@ -59,9 +59,9 @@ namespace MidnightCommit.Api.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_UserLogins", x => new { x.Provider, x.ProviderKey });
+                    table.PrimaryKey("PK_ExternalLogins", x => new { x.Provider, x.ProviderKey });
                     table.ForeignKey(
-                        name: "FK_UserLogins_Users_UserId",
+                        name: "FK_ExternalLogins_Users_UserId",
                         column: x => x.UserId,
                         principalTable: "Users",
                         principalColumn: "Id",
@@ -69,8 +69,8 @@ namespace MidnightCommit.Api.Migrations
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_UserLogins_UserId",
-                table: "UserLogins",
+                name: "IX_ExternalLogins_UserId",
+                table: "ExternalLogins",
                 column: "UserId");
         }
 
@@ -78,7 +78,7 @@ namespace MidnightCommit.Api.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "UserLogins");
+                name: "ExternalLogins");
 
             migrationBuilder.DropColumn(
                 name: "AvatarUrl",

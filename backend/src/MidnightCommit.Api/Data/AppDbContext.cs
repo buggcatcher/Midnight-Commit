@@ -1,28 +1,33 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 
 namespace MidnightCommit.Api.Data;
 
-public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public class AppDbContext(DbContextOptions<AppDbContext> options)
+    : IdentityUserContext<User, int>(options)
 {
-    public DbSet<User> Users => Set<User>();
-    public DbSet<UserLogin> UserLogins => Set<UserLogin>();
+    // Users NON va ridichiarato: c'è già nella classe base.
+    // Rinominato: ExternalLogins esiste già in IdentityUserContext (per un altro tipo).
+    public DbSet<UserLogin> ExternalLogins => Set<UserLogin>();
     public DbSet<Favorite> Favorites => Set<Favorite>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        base.OnModelCreating(b);   // deve venire per primo: crea le tabelle di Identity
+
+        // Tabella degli utenti: AspNetUsers diventa "Users", come prima
         b.Entity<User>(e =>
         {
-            e.Property(u => u.Username).HasMaxLength(50);
+            e.ToTable("Users");
             e.Property(u => u.DisplayName).HasMaxLength(50);
-            e.Property(u => u.Email).HasMaxLength(255);
             e.Property(u => u.AvatarUrl).HasMaxLength(512);
-            // PostgreSQL ammette più NULL in un indice univoco: gli utenti senza email non collidono.
-            e.HasIndex(u => u.Email).IsUnique();
-            e.HasIndex(u => u.Username).IsUnique();
+            // Niente indici su UserName/Email: Identity ha i suoi su
+            // NormalizedUserName e NormalizedEmail.
         });
 
         b.Entity<UserLogin>(e =>
         {
+            e.ToTable("ExternalLogins");
             e.HasKey(l => new { l.Provider, l.ProviderKey });  // un account esterno → un solo utente
             e.Property(l => l.Provider).HasMaxLength(32);
             e.Property(l => l.ProviderKey).HasMaxLength(128);
@@ -34,11 +39,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         b.Entity<Favorite>(e =>
         {
-            e.HasKey(f => new { f.UserId, f.IgdbGameId });   // composite key: one row per user+game
+            e.HasKey(f => new { f.UserId, f.IgdbGameId });
             e.HasOne(f => f.User)
              .WithMany(u => u.Favorites)
              .HasForeignKey(f => f.UserId)
-             .OnDelete(DeleteBehavior.Cascade);              // deleting a user deletes their favorites
+             .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

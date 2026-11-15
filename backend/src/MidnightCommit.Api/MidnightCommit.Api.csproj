@@ -12,6 +12,7 @@
   <ItemGroup>
     <!-- Wrapper .NET dell'API IGDB v4: https://github.com/kamranayub/igdb-dotnet -->
     <PackageReference Include="IGDB" Version="6.1.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.15" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

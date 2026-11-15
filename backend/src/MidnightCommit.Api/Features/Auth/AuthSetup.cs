@@ -114,7 +114,7 @@ public static class AuthSetup
     /// <summary>
     /// Chiamato dopo che Twitch ha restituito l'access token:
     /// 1) legge il profilo da Helix; 2) trova o crea l'utente nel database;
-    /// 3) sostituisce l'identità di Twitch con la nostra (solo id e username dell'utente).
+    /// 3) sostituisce l'identità di Twitch con la nostra (solo id e UserName dell'utente).
     /// </summary>
     private static async Task CreateTicketAsync(OAuthCreatingTicketContext context)
     {
@@ -142,7 +142,7 @@ public static class AuthSetup
         new(new ClaimsIdentity(
             [
                 new Claim(ClaimTypes.NameIdentifier, user.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                new Claim(ClaimTypes.Name, user.Username),
+                new Claim(ClaimTypes.Name, user.UserName!),
             ],
             CookieAuthenticationDefaults.AuthenticationScheme));
 

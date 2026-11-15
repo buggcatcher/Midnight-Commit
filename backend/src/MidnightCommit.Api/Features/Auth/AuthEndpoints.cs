@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 namespace MidnightCommit.Api.Features.Auth;
 
 /// <summary>Utente collegato, come lo vede il frontend (GET /api/v1/auth/me).</summary>
-public sealed record AuthUserDto(int Id, string Username, string? DisplayName, string? AvatarUrl, string? Email);
+public sealed record AuthUserDto(int Id, string UserName, string? DisplayName, string? AvatarUrl, string? Email);
 
 public static class AuthEndpoints
 {
@@ -54,7 +54,7 @@ public static class AuthEndpoints
             return TypedResults.Unauthorized();
         }
 
-        return TypedResults.Ok(new AuthUserDto(user.Id, user.Username, user.DisplayName, user.AvatarUrl, user.Email));
+        return TypedResults.Ok(new AuthUserDto(user.Id, user.UserName!, user.DisplayName, user.AvatarUrl, user.Email));
     }
 
     internal static async Task<NoContent> Logout(HttpContext http)
