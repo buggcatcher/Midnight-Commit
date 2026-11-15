@@ -9,6 +9,10 @@
 
 Game Explorer: frontend Angular servito da NGINX, backend ASP.NET Core (Minimal API) che interroga IGDB al posto del browser, PostgreSQL per utenti e preferiti.
 
+| | |
+|:---:|:---:|
+| ![1](screenshots/midnightv2_1.png) | ![2](screenshots/midnightv2_2.png) |
+
 ## ✨ Features
 
 - 🕹️ **Catalogo da IGDB** - Ricerca per nome, filtri per genere e piattaforma, ordinamento e paginazione.

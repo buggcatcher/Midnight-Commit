@@ -35,6 +35,7 @@ Igdb__ClientSecret=<client_secret>
 
 
 
+
 # --- fun fact -------------------------------------------------------------
 # tipicamente .NET defaulta i secrets in:
 # Linux e macOS: ~/.microsoft/usersecrets/<UserSecretsId>/secrets.json
