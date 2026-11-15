@@ -10,7 +10,13 @@ import { RatingBadge } from './rating-badge';
   selector: 'app-game-card',
   imports: [RouterLink, RatingBadge, ImgFallback, FavoriteButton],
   template: `
-    <a class="card" [routerLink]="['/games', game().id]">
+    <a
+      class="card"
+      [routerLink]="['/games', game().id]"
+      (mousemove)="tilt($event)"
+      (mouseleave)="resetTilt($event)"
+      (blur)="resetTilt($event)"
+    >
       <div class="card__cover">
         <!-- Senza copertina, o se non si carica, si mostra public/fallback.png -->
         <img
@@ -52,6 +58,9 @@ import { RatingBadge } from './rating-badge';
           }
 
           .card {
+            --rotate-x: 0deg;
+            --rotate-y: 0deg;
+
             display: flex;
             flex-direction: column;
             height: 340px;
@@ -60,13 +69,21 @@ import { RatingBadge } from './rating-badge';
             overflow: hidden;
             color: inherit;
             text-decoration: none;
+            transform: perspective(900px) rotateX(var(--rotate-x)) rotateY(var(--rotate-y));
+            transform-style: preserve-3d;
             transition: transform 0.15s ease, box-shadow 0.15s ease;
           }
 
           .card:hover,
           .card:focus-visible {
-            transform: translateY(-3px);
             box-shadow: var(--shadow);
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            .card {
+              transform: none;
+              transition: box-shadow 0.15s ease;
+            }
           }
 
           /* Copertina con dimensioni identiche */
@@ -122,4 +139,22 @@ export class GameCard {
     const platforms = this.game().platforms;
     return platforms.length > 3 ? `${platforms.slice(0, 3).join(', ')} +${platforms.length - 3}` : platforms.join(', ');
   });
+
+  protected tilt(event: MouseEvent): void {
+    const card = event.currentTarget as HTMLElement;
+    const rect = card.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+
+    card.style.setProperty('--rotate-x', `${((centerY - y) / centerY) * 8}deg`);
+    card.style.setProperty('--rotate-y', `${((x - centerX) / centerX) * 8}deg`);
+  }
+
+  protected resetTilt(event: Event): void {
+    const card = event.currentTarget as HTMLElement;
+    card.style.setProperty('--rotate-x', '0deg');
+    card.style.setProperty('--rotate-y', '0deg');
+  }
 }
