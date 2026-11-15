@@ -1,4 +1,15 @@
 ### yo
+### 
+### come avviare:
+### 
+
+sudo docker compose up -d --build --wait \                                                                                                                                            
+  && echo "Vai al sito: http://localhost:8080"
+
+### check servizi
+sudo docker compose ps --format "table {{.Service}}\t{{.Status}}" 
+
+
 
 sul ![sito](https://www.igdb.com/games/free-fire) che espone le api ci sono ancora dati che non abbiamo preso/utilizzato, info su docs/ENDPOINTS.md
 
