@@ -1,13 +1,9 @@
 # =============================================================================
-# MODELLO DEI DUE FILE .env  (questo file è solo un esempio: i valori sono finti)
-#
-# Il progetto legge DUE file .env, esclusi da Git:
+# MODELLO DEI DUE FILE .env
 #
 #   1) Midnight-Commit/.env           → letto da docker compose  → PARTE 1
 #   2) Midnight-Commit/backend/.env   → letto dal backend .NET   → PARTE 2
 #
-# Copia ciascuna parte nel file giusto e sostituisci i valori fra < >.
-# Nella consegna i due file sono già pronti in env-compose/ e env-backend/.
 # =============================================================================
 
 
@@ -15,7 +11,6 @@
 # PARTE 1  →  Midnight-Commit/.env
 # Utente, password e nome del database PostgreSQL.
 # docker compose li usa per creare il database e per costruire la stringa di
-# connessione del backend: non vanno ripetuti in backend/.env.
 # =============================================================================
 POSTGRES_USER=<utente>
 POSTGRES_PASSWORD=<password>
@@ -29,6 +24,10 @@ POSTGRES_DB=<nome_database>
 # =============================================================================
 Igdb__ClientId=<client_id>
 Igdb__ClientSecret=<client_secret>
+
+
+
+
 
 
 
