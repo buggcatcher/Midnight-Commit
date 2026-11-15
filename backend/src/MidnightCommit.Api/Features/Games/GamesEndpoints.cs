@@ -10,6 +10,7 @@ namespace MidnightCommit.Api.Features.Games;
 /// </summary>
 public static class GamesEndpoints
 {
+    public const string IdConstraint = "long:range(1,2147483647)";
     public static RouteGroupBuilder MapGamesEndpoints(this RouteGroupBuilder api)
     {
         var games = api.MapGroup("/games").WithTags("Games");
@@ -31,7 +32,7 @@ public static class GamesEndpoints
             .WithSummary("Un gioco a caso fra quelli più noti.");
 
         // GET /api/v1/games/1942
-        games.MapGet("/{id:long:min(1)}", GetGame)
+        games.MapGet($"/{{id:{IdConstraint}}}", GetGame)
             .WithName("GetGame")
             .WithSummary("Scheda completa di un gioco.");
 

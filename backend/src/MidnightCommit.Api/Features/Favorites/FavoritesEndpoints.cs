@@ -32,11 +32,11 @@ public static class FavoritesEndpoints
         favorites.MapGet("/ids", GetFavoriteIds).WithName("GetFavoriteIds");
 
         // PUT /api/v1/favorites/1942 → aggiunge (idempotente: ripeterlo non cambia nulla)
-        favorites.MapPut("/{gameId:long:min(1)}", AddFavorite).WithName("AddFavorite");
+        favorites.MapPut($"/{{gameId:{GamesEndpoints.IdConstraint}}}", AddFavorite).WithName("AddFavorite");
 
         // DELETE /api/v1/favorites/1942 → rimuove (idempotente)
-        favorites.MapDelete("/{gameId:long:min(1)}", RemoveFavorite).WithName("RemoveFavorite");
-
+        favorites.MapDelete($"/{{gameId:{GamesEndpoints.IdConstraint}}}", RemoveFavorite).WithName("RemoveFavorite");
+        
         return api;
     }
 
