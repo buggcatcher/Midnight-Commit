@@ -36,6 +36,11 @@ export class GamesApi {
     return this.http.get<GameDetail>(`${this.base}/games/${id}`);
   }
 
+  random(excludeId?: number): Observable<GameDetail> {
+    const params: Record<string, number> = excludeId ? { exclude: excludeId } : {};
+    return this.http.get<GameDetail>(`${this.base}/games/random`, { params });
+  }
+
   genres(): Observable<Lookup[]> {
     return this.http.get<Lookup[]>(`${this.base}/genres`);
   }

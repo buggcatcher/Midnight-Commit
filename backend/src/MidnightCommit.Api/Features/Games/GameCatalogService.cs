@@ -22,6 +22,12 @@ public interface IGameCatalogService
     /// </summary>
     Task<IReadOnlyList<GameSummaryDto>> GetSummariesAsync(IReadOnlyList<long> ids, CancellationToken cancellationToken);
 
+    /// <summary>
+    /// Un gioco a caso fra TUTTI i giochi principali con copertina (sezione "Random" della home),
+    /// diverso da <paramref name="excludeId"/> se possibile. Null se IGDB non restituisce nessun gioco.
+    /// </summary>
+    Task<GameDetailDto?> GetRandomAsync(long? excludeId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<LookupDto>> GetGenresAsync(CancellationToken cancellationToken);
 
     Task<IReadOnlyList<LookupDto>> GetPlatformsAsync(CancellationToken cancellationToken);
@@ -46,6 +52,12 @@ internal sealed class GameCatalogService(
     private const int MinVotesForRating = 20;
     private const int MinVotesForTopRated = 200;
     private const int NewReleasesWindowDays = 90;
+
+    /// <summary>
+    /// Quali giochi può estrarre "I'm feeling lucky", oltre ai giochi principali:
+    /// solo quelli con una copertina, così la sezione ha sempre un'immagine da mostrare.
+    /// </summary>
+    internal const string RandomFilter = "cover != null";
 
     public Task<PagedResult<GameSummaryDto>> SearchAsync(CatalogQuery query, CancellationToken cancellationToken)
     {
@@ -160,6 +172,56 @@ internal sealed class GameCatalogService(
         }
 
         return ids.Distinct().Where(found.ContainsKey).Select(id => found[id]).ToArray();
+    }
+
+    public async Task<GameDetailDto?> GetRandomAsync(long? excludeId, CancellationToken cancellationToken)
+    {
+        // IGDB non ha un endpoint "a caso". Si contano i giochi che soddisfano il filtro
+        // (il totale cambia lentamente: lo si chiede una volta al giorno) e si prende
+        // la posizione numero N, con N casuale, in un ordinamento stabile (per id).
+        var total = await GetOrCreateAsync("random:count", LookupTtl, async () =>
+        {
+            var countQuery = new IgdbQuery()
+                .Fields("id")
+                .Where(GameFields.MainGamesOnly)
+                .Where(RandomFilter)
+                .Limit(1)
+                .Build();
+            var page = await igdb.QueryWithCountAsync<Game>(IGDBClient.Endpoints.Games, countQuery, cancellationToken);
+            return page.TotalCount ?? 0;
+        });
+        if (total <= 0)
+        {
+            return null;
+        }
+
+        GameDetailDto? lastFound = null;
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            var query = new IgdbQuery()
+                .Fields(GameFields.Detail)
+                .Where(GameFields.MainGamesOnly)
+                .Where(RandomFilter)
+                .Sort("id", SortDirection.Ascending)
+                .Limit(1)
+                .Offset(Random.Shared.Next(total))
+                .Build();
+
+            var games = await igdb.QueryAsync<Game>(IGDBClient.Endpoints.Games, query, cancellationToken);
+            if (games.Count == 0)
+            {
+                continue; // il totale in cache può superare di poco quello reale: si riprova
+            }
+
+            var game = GameMapper.ToDetail(games[0]);
+            cache.Set($"game:{game.Id}", (GameDetailDto?)game, DetailTtl); // "Scopri di più" non rifà la query
+            if (game.Id != excludeId)
+            {
+                return game;
+            }
+            lastFound = game; // estratto di nuovo lo stesso (raro): si riprova
+        }
+        return lastFound;
     }
 
     private static string SummaryKey(long id) => $"summary:{id.ToString(CultureInfo.InvariantCulture)}";
